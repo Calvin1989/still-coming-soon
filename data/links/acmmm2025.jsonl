@@ -63,6 +63,7 @@
 {"all_repos": ["Purdue-M2/Individual-Fairness-Deepfake-Detection"], "future": false, "paper_id": "arxiv:2507.14326", "repo": "Purdue-M2/Individual-Fairness-Deepfake-Detection", "sentence": "The code is available at: github.com/Purdue-M2/Individual-Fairness-Deepfake-Detection", "where": "abstract"}
 {"all_repos": ["Uncnbb/DMGC"], "future": false, "paper_id": "arxiv:2507.15253", "repo": "Uncnbb/DMGC", "sentence": "Our code is available at github.com/Uncnbb/DMGC", "where": "abstract"}
 {"all_repos": ["QIcita/HDF_DFER"], "future": false, "paper_id": "arxiv:2507.15765", "repo": "QIcita/HDF_DFER", "sentence": "Codes are released at github.com/QIcita/HDF_DFER", "where": "abstract"}
+{"all_repos": ["futakw/QTAFT"], "future": false, "paper_id": "arxiv:2507.16257", "repo": "futakw/QTAFT", "sentence": "Codes are available at: github.com/futakw/QTAFT", "where": "abstract"}
 {"all_repos": ["francescotonini/dysco"], "future": false, "paper_id": "arxiv:2507.17456", "repo": "francescotonini/dysco", "sentence": "Code is available at github.com/francescotonini/dysco", "where": "abstract"}
 {"all_repos": ["boreng0817/SynC"], "future": false, "paper_id": "arxiv:2507.18616", "repo": "boreng0817/SynC", "sentence": "SynC offers an effective strategy for curating refined synthetic data to enhance ZIC. Code: github.com/boreng0817/SynC", "where": "abstract"}
 {"all_repos": ["766O/SIDA"], "future": false, "paper_id": "arxiv:2507.18632", "repo": "766O/SIDA", "sentence": "Accepted to ACM MM 2025, Code : github.com/766O/SIDA", "where": "abstract"}

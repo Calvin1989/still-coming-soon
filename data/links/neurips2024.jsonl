@@ -1292,3 +1292,4 @@
 {"all_repos": ["Omibranch/harmonic-logs"], "future": false, "paper_id": "arxiv:2606.24650", "repo": "Omibranch/harmonic-logs", "sentence": "O⁡(L2)O(L^{2}) for attention. Logs: github.com/Omibranch/harmonic-logs", "where": "abstract"}
 {"all_repos": ["sumin-yu/CKD"], "future": false, "paper_id": "arxiv:2607.06603", "repo": "sumin-yu/CKD", "sentence": "Our code is available at github.com/sumin-yu/CKD", "where": "appendix"}
 {"all_repos": ["GoForIt-YYB/Meta-Hybrid-VAE"], "future": false, "paper_id": "arxiv:2610.32748", "repo": "GoForIt-YYB/Meta-Hybrid-VAE", "sentence": "Code is available at github.com/GoForIt-YYB/Meta-Hybrid-VAE", "where": "abstract"}
+{"all_repos": ["tzs930/drildice"], "future": false, "paper_id": "arxiv:2611.09371", "repo": "tzs930/drildice", "sentence": "25 pages, 11 figures, NeurIPS 2024, Code: github.com/tzs930/drildice", "where": "abstract"}

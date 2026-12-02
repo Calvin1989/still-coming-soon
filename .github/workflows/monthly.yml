@@ -1,5 +1,9 @@
-# 每月：重新拿论文列表（arXiv 上会有新论文），补抓还没有正文的论文，重新找仓库链接。
-# 每个会议一个独立任务并行跑，各自只提交自己的数据文件。
+# 每月：找新的录用论文，补抓还没有正文的论文，重新找仓库链接。
+#   plan     列出已经开幕的会议
+#   harvest  从 arXiv OAI-PMH 拉这段时间更新过的 cs 记录（一个任务，按顺序请求，对 arXiv 最客气）
+#            arXiv 的检索接口（export.arxiv.org/api/query）2026 年 12 月起对自动访问返回 403，改用 OAI-PMH
+#   refresh  每个会议一个任务并行：筛出录用论文、补抓正文、找仓库链接，各自只提交自己的数据文件
+#   finish   全部成功后才记下这次拉到了哪天（data/harvest.json）；有失败的话下次从旧日期重新拉，不会漏
 # 第一次需要抓全部正文（每篇间隔 3 秒，一个会议一到三小时），之后每次只抓新论文。
 # 正文每 200 篇保存一次，最多抓 4 小时，没抓完的下次接着抓。
 name: monthly
@@ -21,32 +25,56 @@ jobs:
     outputs:
       venues: ${{ steps.list.outputs.venues }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - id: list
         working-directory: pipeline
         run: echo "venues=$(python -m scs venues --when held --json)" >> "$GITHUB_OUTPUT"
 
-  refresh:
+  harvest:
     needs: plan
+    if: needs.plan.outputs.venues != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330  # 第一次抓新会议要往前拉约 150 天，一小时左右；平时每月十来分钟
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Harvest arXiv updates
+        working-directory: pipeline
+        run: python -m scs harvest --out ../harvest.jsonl --state ../harvest-state.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harvest
+          path: |
+            harvest.jsonl
+            harvest-state.json
+          retention-days: 7
+
+  refresh:
+    needs: [plan, harvest]
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      max-parallel: 8  # 同时请求 arXiv 的任务太多容易被限流
+      max-parallel: 8  # 补抓正文时同时请求 arXiv 的任务太多容易被限流
       matrix:
         venue: ${{ fromJSON(needs.plan.outputs.venues) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: harvest
       - name: Refresh papers, full text and links
         working-directory: pipeline
         run: |
-          python -m scs papers   --venue "${{ matrix.venue }}"
+          python -m scs papers   --venue "${{ matrix.venue }}" --harvest ../harvest.jsonl
           python -m scs fulltext --venue "${{ matrix.venue }}" --minutes 240  # 超时的部分下个月接着抓
           python -m scs links    --venue "${{ matrix.venue }}"
       - name: Commit data
@@ -57,6 +85,26 @@ jobs:
           git add "data/papers/$v.jsonl" "data/fulltext/$v.jsonl" "data/links/$v.jsonl"
           git diff --cached --quiet && exit 0
           git commit -m "data: monthly refresh of $v $(date -u +%F)"
-          # 三个任务并行提交，各自改的是不同文件，先 rebase 再推送
-          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep $((i * 10)); done
+          # 多个任务并行提交，各自改的是不同文件，先 rebase 再推送
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep $((i * 10)); done
+          exit 1
+
+  finish:
+    # 只有前面全部成功才会运行，记下这次拉到了哪天
+    needs: refresh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: harvest
+      - name: Remember how far we harvested
+        run: |
+          cp harvest-state.json data/harvest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/harvest.json
+          git diff --cached --quiet && exit 0
+          git commit -m "data: harvested arXiv updates until $(python3 -c 'import json;print(json.load(open("data/harvest.json"))["until"])')"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep $((i * 10)); done
           exit 1

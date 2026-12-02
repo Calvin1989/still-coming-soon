@@ -1,6 +1,8 @@
 """命令行入口。每个子命令对应一步，读上一步的文件，写这一步的文件。
 
-python -m scs papers   --venue iclr2025 [--dump data/raw/iclr2025-arxiv.json]
+python -m scs harvest  --out harvest.jsonl [--state state.json]   从 OAI-PMH 拉更新记录
+python -m scs papers   --venue iclr2025 --harvest harvest.jsonl   筛出录用论文，增量合并
+python -m scs papers   --venue iclr2025 [--dump data/raw/iclr2025-arxiv.json]   旧的检索接口
 python -m scs fulltext --venue iclr2025 [--dump data/raw/iclr2025-fulltext.json] [--limit N]
 python -m scs links    --venue iclr2025
 python -m scs probe    --venue iclr2025 [--limit N]
@@ -19,20 +21,53 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from scs import config, schedule, store
+from scs import config, harvest, schedule, store
 from scs.build import build_venue
 from scs.links import fallback_repos, resolve
 from scs.probe import probe_many
 from scs.render import render_site
 from scs.render_index import Upcoming
-from scs.sources import arxiv_html, ccfddl
-from scs.sources.arxiv import ArxivSource
+from scs.sources import arxiv_html, ccfddl, oai
+from scs.sources.arxiv import ArxivSource, to_papers
+
+
+def _has_papers(venue: str) -> bool:
+    """至少有一篇论文才算抓过（中途失败留下的空文件不算，下次会重新往前拉）。"""
+    path = store.path_for("papers", venue)
+    return path.exists() and path.stat().st_size > 0
+
+
+def cmd_harvest(args: argparse.Namespace, cfg: config.Config) -> None:
+    """从 OAI-PMH 拉这段时间更新过的 cs 记录，粗筛后写到 --out；拉到的日期写到 --state。"""
+    venues = [cfg.venues[k] for k in cfg.held_venues(date.today())]
+    span = harvest.window(
+        venues,
+        _has_papers,
+        harvest.last_until(),
+        date.today(),
+    )
+    entries = []
+    if span:
+        print(f"harvest: 拉取 {span[0]} 到 {span[1]} 更新过的 cs 记录")
+        entries = list(oai.harvest(*span, keep=harvest.mentions_any(venues)))
+    n = store.write_jsonl(args.out, entries)
+    print(f"harvest: 备注里提到会议名的记录 {n} 条")
+    if args.state and span:
+        args.state.write_text(json.dumps({"until": span[1]}) + "\n", encoding="utf-8")
 
 
 def cmd_papers(args: argparse.Namespace, cfg: config.Config) -> None:
     venue = cfg.venues[args.venue]
+    path = store.path_for("papers", venue.key)
+    if args.harvest:
+        # 增量：新筛出的论文合并进已有数据（同一篇以新的为准）
+        old = store.load_papers(venue.key) if path.exists() else []
+        merged = harvest.merge_papers(old, to_papers(store.read_jsonl(args.harvest), venue))
+        n = store.write_jsonl(path, merged)
+        print(f"papers: 新增 {n - len(old)} 篇，共 {n} 篇录用论文")
+        return
     papers = ArxivSource(venue, dump=args.dump).fetch()
-    n = store.write_jsonl(store.path_for("papers", venue.key), papers)
+    n = store.write_jsonl(path, papers)
     print(f"papers: {n} 篇录用论文")
 
 
@@ -171,6 +206,11 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="scs")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("schedule")
+    p = sub.add_parser("harvest")
+    p.add_argument("--out", type=Path, required=True, help="粗筛后的记录（JSON Lines）")
+    p.add_argument(
+        "--state", type=Path, help="写入本次拉到的日期，全部成功后再存到 data/harvest.json"
+    )
     for name in ("papers", "fulltext", "links", "probe", "build", "render", "venues"):
         p = sub.add_parser(name)
         if name == "venues":
@@ -181,6 +221,8 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--venue", required=name != "render")
         if name in ("papers", "fulltext"):
             p.add_argument("--dump", type=Path, help="读取已保存的原始数据，不联网")
+        if name == "papers":
+            p.add_argument("--harvest", type=Path, help="harvest 命令的输出；增量合并")
         if name == "fulltext":
             p.add_argument("--minutes", type=float, default=None, help="最多抓多久（分钟）")
         if name in ("fulltext", "probe"):
@@ -191,6 +233,7 @@ def main(argv: list[str] | None = None) -> None:
     cfg = config.load()
     commands = {
         "papers": cmd_papers,
+        "harvest": cmd_harvest,
         "fulltext": cmd_fulltext,
         "links": cmd_links,
         "probe": cmd_probe,

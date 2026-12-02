@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- arXiv OAI-PMH 的真实返回（2026-12-02 抓取，set=cs，2026-11-24 更新的记录），截取前两条 -->
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/" 
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+    <responseDate>2026-12-02T06:51:41Z</responseDate>
+                <request verb="ListRecords" metadataPrefix="arXivRaw" from="2026-11-24" until="2026-11-24" set="cs">http://oaipmh.arxiv.org/oai</request>
+
+
+    <ListRecords>
+                    <record>
+                <header>
+        <identifier>oai:arXiv.org:1203.2437</identifier>
+        <datestamp>2026-11-24</datestamp>
+            <setSpec>math:math:CO</setSpec>
+            <setSpec>cs:cs:DS</setSpec>
+    </header>
+
+            <metadata>
+                        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://arxiv.org/OAI/arXivRaw/ https://oaipmh.arxiv.org/OAI/arXivRaw.xsd">
+        <id>1203.2437</id>
+        <submitter>Henning Ulfarsson</submitter>
+            <version version="v1">
+                <date>Mon, 12 Mar 2012 09:43:31 GMT</date>
+                <size>16kb</size>
+            </version>
+        <title>Sorting and preimages of pattern classes</title>
+        <authors>Anders Claesson and Henning \&#39;Ulfarsson</authors>
+        <categories>math.CO cs.DS</categories>
+            <comments>13 pages, 5 figures, to appear at FPSAC 2012</comments>
+            <msc-class>05A05</msc-class>
+            <journal-ref>FPSAC 2012, Discrete Math. Theor. Comput. Sci. Proc. AR (2012), 595-606</journal-ref>
+            <doi>10.46298/dmtcs.3066</doi>
+            <license>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</license>
+            <abstract>We introduce an algorithm to determine when a sorting operation, such as stack-sort or bubble-sort, outputs a given pattern.</abstract>
+    </arXivRaw>
+
+            </metadata>
+        </record>
+
+                    <record>
+                <header>
+        <identifier>oai:arXiv.org:1406.3395</identifier>
+        <datestamp>2026-11-24</datestamp>
+            <setSpec>cs:cs:GT</setSpec>
+    </header>
+
+            <metadata>
+                        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://arxiv.org/OAI/arXivRaw/ https://oaipmh.arxiv.org/OAI/arXivRaw.xsd">
+        <id>1406.3395</id>
+        <submitter>Paraskevas Lekeas</submitter>
+            <version version="v1">
+                <date>Fri, 13 Jun 2014 00:41:08 GMT</date>
+                <size>6kb</size>
+            </version>
+            <version version="v2">
+                <date>Sat, 14 Nov 2026 03:21:42 GMT</date>
+                <size>86kb</size>
+                    <source_type>A</source_type>
+            </version>
+        <title>A maximum-entropy reduction for coalition formation with anonymous outsiders</title>
+        <authors>Paraskevas V. Lekeas</authors>
+        <categories>cs.GT</categories>
+            <comments>21 pages, 3 figures, 1 table. Accepted for publication in Operations Research Letters. Substantially revised and retitled. The title of v1 was &#34;An Evolutionary Approach to Coalition Formation&#34;</comments>
+            <license>http://creativecommons.org/licenses/by-nc-nd/4.0/</license>
+            <abstract>A coalition contemplating deviation must predict how the $m$ outsiders reorganise.</abstract>
+    </arXivRaw>
+
+            </metadata>
+        </record>
+<resumptionToken expirationDate='2026-12-03T00:00:00Z'>verb%3DListRecords%26metadataPrefix%3DarXivRaw%26from%3D2026-11-24%26until%3D2026-11-24%26set%3Dcs%26skip%3D1300</resumptionToken>
+</ListRecords>
+</OAI-PMH>

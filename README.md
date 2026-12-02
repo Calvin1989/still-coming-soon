@@ -139,7 +139,7 @@ flowchart LR
   E --> F["website"]
 ```
 
-1. **Papers** (monthly). Search arXiv for papers whose comment says they were accepted at the conference, for example `Accepted at ICLR 2025`. Workshop papers and papers “under review” are excluded.
+1. **Papers** (monthly). Harvest the computer-science records updated on arXiv since the last run, through its OAI-PMH interface, and keep papers whose comment says they were accepted at the conference, for example `Accepted at ICLR 2025`. Workshop papers and papers “under review” are excluded.
 2. **Full text** (monthly). Read the arXiv HTML version. Its structure tells the abstract, footnotes and references apart.
 3. **The paper's own repository** (daily). Pick the link by where it appears and what its sentence says.
 4. **Check** (daily). Run `git clone --depth 1` without checkout and list the files in the latest commit. This uses no GitHub API quota.
@@ -176,7 +176,7 @@ The site shows no author names, and each entry only quotes what the paper itself
 <details>
 <summary><b>Why only arXiv?</b></summary>
 
-arXiv has an open API and a structured HTML version of each paper. OpenReview blocks automated access, and the proceedings sites have no full-text API. So the numbers describe accepted papers that are on arXiv, which is most of them at these conferences.
+arXiv offers open metadata harvesting (OAI-PMH) and a structured HTML version of each paper. OpenReview blocks automated access, and the proceedings sites have no full-text API. So the numbers describe accepted papers that are on arXiv, which is most of them at these conferences.
 </details>
 
 <details>

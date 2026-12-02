@@ -139,7 +139,7 @@ flowchart LR
   E --> F["网站"]
 ```
 
-1. **找论文**（每月）：在 arXiv 上搜备注里写了被会议录用的论文，比如 `Accepted at ICLR 2025`。workshop 论文和“under review”的论文会被排除。
+1. **找论文**（每月）：通过 arXiv 的 OAI-PMH 接口，拉取上次以来更新过的计算机类论文，留下备注里写了被会议录用的，比如 `Accepted at ICLR 2025`。workshop 论文和“under review”的论文会被排除。
 2. **读全文**（每月）：读 arXiv 的 HTML 版，靠它的结构区分摘要、脚注和参考文献。
 3. **找自己的仓库**（每天）：根据链接出现的位置和所在的句子判断。
 4. **检查仓库**（每天）：`git clone --depth 1` 不检出文件，只列出最新一次提交里的文件，不消耗 GitHub API 配额。
@@ -176,7 +176,7 @@ python -m scs render                      # → public/
 <details>
 <summary><b>为什么只看 arXiv？</b></summary>
 
-arXiv 有公开的 API，每篇论文还有结构化的 HTML 版。OpenReview 会拦截自动访问，会议论文集网站也没有全文接口。所以这里的数字是“在 arXiv 上的录用论文”，在这些会议里占了大多数。
+arXiv 开放批量获取元数据的接口（OAI-PMH），每篇论文还有结构化的 HTML 版。OpenReview 会拦截自动访问，会议论文集网站也没有全文接口。所以这里的数字是“在 arXiv 上的录用论文”，在这些会议里占了大多数。
 </details>
 
 <details>

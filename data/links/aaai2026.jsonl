@@ -90,6 +90,7 @@
 {"all_repos": ["Shiy-Li/ARG-Designer"], "future": false, "paper_id": "arxiv:2507.18224", "repo": "Shiy-Li/ARG-Designer", "sentence": "The source code of ARG-Designer is available at github.com/Shiy-Li/ARG-Designer", "where": "abstract"}
 {"all_repos": ["NKU-HLT/DIFFA"], "future": true, "paper_id": "arxiv:2507.18452", "repo": "NKU-HLT/DIFFA", "sentence": "Our code will be available at github.com/NKU-HLT/DIFFA", "where": "abstract"}
 {"all_repos": ["liangzid/ArxivRoll"], "future": false, "paper_id": "arxiv:2507.19219", "repo": "liangzid/ArxivRoll", "sentence": "The source code is available at github.com/liangzid/ArxivRoll", "where": "body"}
+{"all_repos": ["Zeyuxia/SWIFT"], "future": false, "paper_id": "arxiv:2507.20311", "repo": "Zeyuxia/SWIFT", "sentence": "Accepted by AAAI 2026; code: github.com/Zeyuxia/SWIFT", "where": "abstract"}
 {"all_repos": ["langkhachhoha/MPaGE"], "future": false, "paper_id": "arxiv:2507.20923", "repo": "langkhachhoha/MPaGE", "sentence": "Our code is available at github.com/langkhachhoha/MPaGE", "where": "abstract"}
 {"all_repos": ["yanxuzhu/MoHoBench"], "future": false, "paper_id": "arxiv:2507.21503", "repo": "yanxuzhu/MoHoBench", "sentence": "Our data and code can be found at github.com/yanxuzhu/MoHoBench", "where": "abstract"}
 {"all_repos": ["ChoiYoonHyuk/SGPC"], "future": false, "paper_id": "arxiv:2508.00357", "repo": "ChoiYoonHyuk/SGPC", "sentence": "The code and proofs are in github.com/ChoiYoonHyuk/SGPC", "where": "abstract"}
@@ -302,7 +303,7 @@
 {"all_repos": ["LZYAndy/UMEG-Net"], "future": false, "paper_id": "arxiv:2511.14186", "repo": "LZYAndy/UMEG-Net", "sentence": "Code is publicly available at github.com/LZYAndy/UMEG-Net", "where": "abstract"}
 {"all_repos": ["AI-S2-Lab/Authentic-Dubber"], "future": false, "paper_id": "arxiv:2511.14249", "repo": "AI-S2-Lab/Authentic-Dubber", "sentence": "The code and demos are available at github.com/AI-S2-Lab/Authentic-Dubber", "where": "abstract"}
 {"all_repos": ["liuyudiy/PathMind"], "future": false, "paper_id": "arxiv:2511.14256", "repo": "liuyudiy/PathMind", "sentence": "Our code is available at github.com/liuyudiy/PathMind", "where": "body"}
-{"all_repos": ["nishimoto0430/STICA"], "future": false, "paper_id": "arxiv:2511.14262", "repo": "nishimoto0430/STICA", "sentence": "Codes are available at github.com/nishimoto0430/STICA", "where": "abstract"}
+{"all_repos": ["nishimoto0430/STICA"], "future": false, "paper_id": "arxiv:2511.14262", "repo": "nishimoto0430/STICA", "sentence": "Code is available at github.com/nishimoto0430/STICA", "where": "abstract"}
 {"all_repos": ["NLPCode/ConInstruct"], "future": false, "paper_id": "arxiv:2511.14342", "repo": "NLPCode/ConInstruct", "sentence": "Our code and dataset are available at: github.com/NLPCode/ConInstruct", "where": "abstract"}
 {"all_repos": ["infinite0522/GST"], "future": false, "paper_id": "arxiv:2511.14477", "repo": "infinite0522/GST", "sentence": "Code is available at github.com/infinite0522/GST", "where": "abstract"}
 {"all_repos": ["jiajingyyyyyy/AutoTool"], "future": false, "paper_id": "arxiv:2511.14650", "repo": "jiajingyyyyyy/AutoTool", "sentence": "Code — github.com/jiajingyyyyyy/AutoTool", "where": "abstract"}

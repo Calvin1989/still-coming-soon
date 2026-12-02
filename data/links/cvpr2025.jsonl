@@ -653,3 +653,4 @@
 {"all_repos": ["doem97/metalora"], "future": false, "paper_id": "arxiv:2603.01759", "repo": "doem97/metalora", "sentence": "Our code is available at github.com/doem97/metalora", "where": "abstract"}
 {"all_repos": ["Metaverse-AI-Lab-THU/ImViD"], "future": false, "paper_id": "arxiv:2604.09473", "repo": "Metaverse-AI-Lab-THU/ImViD", "sentence": "Project page and code: github.com/Metaverse-AI-Lab-THU/ImViD", "where": "abstract"}
 {"all_repos": ["Shuyun-Wang/M-GDM"], "future": false, "paper_id": "arxiv:2604.13906", "repo": "Shuyun-Wang/M-GDM", "sentence": "Our code is available at github.com/Shuyun-Wang/M-GDM", "where": "abstract"}
+{"all_repos": ["wokaikaixinxin/ReDiffDet"], "future": false, "paper_id": "arxiv:2611.30531", "repo": "wokaikaixinxin/ReDiffDet", "sentence": "Codes are available at github.com/wokaikaixinxin/ReDiffDet", "where": "abstract"}

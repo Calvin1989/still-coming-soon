@@ -29,6 +29,9 @@ def changes(
         a, b = classify(before, cfg).status, classify(snap, cfg).status
         if a == b or Status.UNKNOWN in (a, b):
             continue
+        if before.branch != snap.branch:
+            # 看的分支变了（默认分支没代码，开始看其他分支）：是检查方式变了，不能确定作者做了什么
+            continue
         repo_changed = before.exists != snap.exists or before.last_commit != snap.last_commit
         if not repo_changed:
             continue

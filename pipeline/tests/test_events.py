@@ -31,6 +31,22 @@ def test_rule_change_without_new_commit_is_not_a_change():
     assert events.changes({"a/b": snap(9000)}, [snap(400)], CFG, TODAY) == []
 
 
+def test_switching_to_another_branch_is_not_a_change():
+    # 2026-12-17：开始检查其他分支后，20 个仓库的状态和提交时间都变了，但作者什么都没做
+    on_branch = RepoSnapshot(
+        "a/b", "t", True, ext_bytes={".py": 9000}, last_commit="2025-06-01", branch="code"
+    )
+    assert events.changes({"a/b": snap()}, [on_branch], CFG, TODAY) == []
+
+
+def test_new_commit_on_the_same_branch_is_a_change():
+    before = RepoSnapshot("a/b", "t", True, last_commit="2025-06-01", branch="code")
+    after = RepoSnapshot(
+        "a/b", "t", True, ext_bytes={".py": 9000}, last_commit="2026-12-16", branch="code"
+    )
+    assert len(events.changes({"a/b": before}, [after], CFG, TODAY)) == 1
+
+
 def test_repository_disappearing_is_a_change():
     gone = RepoSnapshot("a/b", "t", False, misses=2)
     (e,) = events.changes({"a/b": snap(9000)}, [gone], CFG, TODAY)

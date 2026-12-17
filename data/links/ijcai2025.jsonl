@@ -101,7 +101,6 @@
 {"all_repos": ["JinweiZzz/OpenCarbon"], "future": false, "paper_id": "arxiv:2506.03224", "repo": "JinweiZzz/OpenCarbon", "sentence": "Codes and data are available: github.com/JinweiZzz/OpenCarbon", "where": "abstract"}
 {"all_repos": ["snudm-starlab/SPRINT"], "future": false, "paper_id": "arxiv:2506.03510", "repo": "snudm-starlab/SPRINT", "sentence": "Our source code is available at github.com/snudm-starlab/SPRINT", "where": "body"}
 {"all_repos": ["xxfwin/MisMitiFact"], "future": false, "paper_id": "arxiv:2506.05924", "repo": "xxfwin/MisMitiFact", "sentence": "Code and LLM prompt templates are at github.com/xxfwin/MisMitiFact", "where": "abstract"}
-{"all_repos": ["THUDM/HGB"], "future": false, "paper_id": "arxiv:2506.07428", "repo": "THUDM/HGB", "sentence": "In our experimental evaluation, we utilize three HG datasets: DBLP github.com/THUDM/HGB", "where": "body"}
 {"all_repos": ["RingBDStack/STAMImupter"], "future": false, "paper_id": "arxiv:2506.08054", "repo": "RingBDStack/STAMImupter", "sentence": "Our codes are available at github.com/RingBDStack/STAMImupter", "where": "abstract"}
 {"all_repos": ["smileix/cpp"], "future": false, "paper_id": "arxiv:2506.08490", "repo": "smileix/cpp", "sentence": "Our source code is publicly available at github.com/smileix/cpp", "where": "abstract"}
 {"all_repos": ["SiyuanYang-sy/KP-PINNs"], "future": false, "paper_id": "arxiv:2506.08563", "repo": "SiyuanYang-sy/KP-PINNs", "sentence": "The implementation details and source code are available at: github.com/SiyuanYang-sy/KP-PINNs", "where": "body"}

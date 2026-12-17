@@ -7,8 +7,12 @@
 
 标注的人填两列：
 - true_repo：论文自己的代码仓库（owner/name），没有就填“无”；
-- true_has_code：这个仓库里有没有代码：“有”“无”，或者“后补”（现在有，
-  但代码是在 checked_at 之后才加的，说明程序检查时的判断没错）。论文没有仓库时留空。
+- true_has_code：这个仓库里有没有代码：“有”“无”；“只有数据”（数据集、综述的论文列表等，
+  本来就不一定有代码）；“在别处”（仓库里没有，但 README 指向了放代码、数据或模型的地方）；
+  “后补”（现在有，但代码是在 checked_at 之后才加的，说明程序检查时的判断没错）。
+  论文没有仓库时留空。
+
+“只有数据”和“在别处”都不算未兑现：程序把这种仓库判为未兑现，算判错。
 """
 
 from __future__ import annotations
@@ -39,7 +43,7 @@ FIELDS = [
     "our_sentence",
 ]
 NONE = {"", "无", "none", "no", "-"}
-YES = {"有", "yes", "y"}
+YES = {"有", "yes", "y", "只有数据", "data", "在别处", "elsewhere"}
 NO = {"无", "no", "n"}
 LATER = {"后补", "later"}
 
@@ -147,11 +151,10 @@ def score(rows: list[dict[str, str]]) -> dict[str, Any]:
             links["both_none"] += 1
     status = Counter()
     for r in done:
-        if _repo(r["our_repo"]) != _repo(r["true_repo"]) or r["our_status"] in (
-            "",
-            "none",
-            "no_repo",
-        ):
+        if r["our_status"] in ("", "none", "no_repo"):
+            continue
+        if _repo(r["our_repo"]) != _repo(r["true_repo"]):
+            status[(r["stratum"], "repo")] += 1  # 仓库就找错了，状态无从谈起
             continue
         truth = r["true_has_code"].strip().lower()
         ours_bad = r["our_status"] in UNDELIVERED
@@ -183,6 +186,8 @@ def report(s: dict[str, Any]) -> str:
         "状态判断（只算程序和人工认定同一个仓库的行）：",
         f"  flagged 层，判为未兑现的在检查时确实没有代码：{_rate(flagged_ok, flagged)}"
         f"，其中检查后才补上代码的 {later} 个",
+        f"  flagged 层，连同找错仓库的 {status[('flagged', 'repo')]} 篇一起算："
+        f"{_rate(flagged_ok, flagged + status[('flagged', 'repo')])}",
         f"  random 层，判断一致 {status[('random', 'right')]}，不一致 {status[('random', 'wrong')]}"
         f"，后补 {status[('random', 'later')]}",
     ]

@@ -79,14 +79,18 @@ def test_score_counts_links_and_status():
         _done("flagged", "o/g", "gone", "o/g", "有"),  # 判错
         _done("flagged", "o/h", "partial", "o/h", "后补"),  # 检查时没错
         _done("flagged", "o/i", "empty", ""),  # 还没标
+        _done("flagged", "o/j", "empty", "o/j", "在别处"),  # README 指向别处，判为未兑现算错
+        _done("flagged", "o/k", "gone", "o/k-", "有"),  # 仓库名抄错了
     ]
     s = audit.score(rows)
-    assert s["done"] == 8
+    assert s["done"] == 10
+    assert s["status"][("flagged", "repo")] == 1
     assert dict(s["links"]) == {"same": 1, "different": 1, "extra": 1, "missed": 1, "both_none": 1}
     assert s["status"][("random", "right")] == 1
     assert s["status"][("flagged", "right")] == 1
-    assert s["status"][("flagged", "wrong")] == 1
+    assert s["status"][("flagged", "wrong")] == 2
     assert s["status"][("flagged", "later")] == 1
     text = audit.report(s)
     assert "1/3 = 33%" in text  # 链接准确率：找到 3 个，对 1 个
-    assert "2/3 = 67%" in text  # flagged：对 1 + 后补 1，共 3
+    assert "2/4 = 50%" in text  # flagged：对 1 + 后补 1，共 4
+    assert "2/5 = 40%" in text  # 连同找错仓库的一起算

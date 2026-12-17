@@ -2,8 +2,10 @@
 #   plan     列出已经开幕的会议
 #   harvest  从 arXiv OAI-PMH 拉这段时间更新过的 cs 记录（一个任务，按顺序请求，对 arXiv 最客气）
 #            arXiv 的检索接口（export.arxiv.org/api/query）2026 年 12 月起对自动访问返回 403，改用 OAI-PMH
-#   refresh  每个会议一个任务并行：筛出录用论文、补抓正文、找仓库链接，各自只提交自己的数据文件
-#   finish   全部成功后才记下这次拉到了哪天（data/harvest.json）；有失败的话下次从旧日期重新拉，不会漏
+#   refresh  每个会议一个任务并行：筛出录用论文、补抓正文、找仓库链接，结果交给 finish
+#   finish   把各会议的结果一次提交（以前各任务各自推送，二三十个同时推会互相冲突）。
+#            全部成功才记下这次拉到了哪天（data/harvest.json）；有失败的话其他会议照样提交，
+#            但日期不更新，下次从旧日期重新拉，失败的会议能补上
 # 第一次需要抓全部正文（每篇间隔 3 秒，一个会议一到三小时），之后每次只抓新论文。
 # 正文每 200 篇保存一次，最多抓 4 小时，没抓完的下次接着抓。
 name: monthly
@@ -46,7 +48,7 @@ jobs:
       - name: Harvest arXiv updates
         working-directory: pipeline
         run: python -m scs harvest --out ../harvest.jsonl --state ../harvest-state.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: harvest
           path: |
@@ -68,7 +70,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: harvest
       - name: Refresh papers, full text and links
@@ -77,34 +79,43 @@ jobs:
           python -m scs papers   --venue "${{ matrix.venue }}" --harvest ../harvest.jsonl
           python -m scs fulltext --venue "${{ matrix.venue }}" --minutes 240  # 超时的部分下个月接着抓
           python -m scs links    --venue "${{ matrix.venue }}"
-      - name: Commit data
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          v="${{ matrix.venue }}"
-          git add "data/papers/$v.jsonl" "data/fulltext/$v.jsonl" "data/links/$v.jsonl"
-          git diff --cached --quiet && exit 0
-          git commit -m "data: monthly refresh of $v $(date -u +%F)"
-          # 多个任务并行提交，各自改的是不同文件，先 rebase 再推送
-          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep $((i * 10)); done
-          exit 1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: data-${{ matrix.venue }}
+          path: |
+            data/papers/${{ matrix.venue }}.jsonl
+            data/fulltext/${{ matrix.venue }}.jsonl
+            data/links/${{ matrix.venue }}.jsonl
+          if-no-files-found: ignore
+          retention-days: 7
 
   finish:
-    # 只有前面全部成功才会运行，记下这次拉到了哪天
-    needs: refresh
+    # harvest 成功就运行（refresh 有失败也运行），把成功的会议的数据一次提交
+    needs: [harvest, refresh]
+    if: always() && needs.harvest.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: data-*
+          path: new-data
+          merge-multiple: true
+      - uses: actions/download-artifact@v7
         with:
           name: harvest
-      - name: Remember how far we harvested
+          path: harvest
+      - name: Commit data
         run: |
-          cp harvest-state.json data/harvest.json
+          # 每个会议的结果是 papers/、fulltext/、links/ 下的文件，原样放回 data/
+          cp -r new-data/. data/
+          # 全部成功才更新拉到的日期
+          if [ "${{ needs.refresh.result }}" = "success" ]; then cp harvest/harvest-state.json data/harvest.json; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/harvest.json
+          git add data/papers data/fulltext data/links data/harvest.json
           git diff --cached --quiet && exit 0
-          git commit -m "data: harvested arXiv updates until $(python3 -c 'import json;print(json.load(open("data/harvest.json"))["until"])')"
-          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep $((i * 10)); done
+          git commit -m "data: monthly refresh $(date -u +%F) ($(git diff --cached --name-only data/papers | wc -l) venues)"
+          # 只可能和 daily 撞上，重试几次
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep $((i * 15)); done
           exit 1

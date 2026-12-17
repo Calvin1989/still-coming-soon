@@ -454,6 +454,15 @@ promise_phrases = [
   'under construction', 'release (?:the |our )?code soon', '即将开源', '敬请期待',
 ]
 
+[links]
+# 常被论文引用、但不是任何一篇论文自己代码的工具库。出现在摘要以外的地方（正文、脚注、附录、
+# 图表说明、作者信息）时不算论文自己的仓库。只放确定的通用库，单篇论文的误认用 data/overrides.jsonl 更正
+tools = [
+  "karpathy/nanoGPT", "vllm-project/vllm", "openai/tiktoken", "google/jax", "huggingface/diffusers",
+  "huggingface/transformers", "pytorch/pytorch", "thuml/Time-Series-Library", "llm-attacks/llm-attacks",
+  "patrick-kidger/equinox",
+]
+
 [probe]
 workers = 16
 timeout_seconds = 90
@@ -462,7 +471,23 @@ blob_limit_bytes = 262144
 readme_chars = 1500
 # 文件数不超过这个值时保存完整文件列表（已开源的大仓库不需要）
 max_listing_files = 40
+# 默认分支没有代码时，最多再看几个分支（网页、文档、机器人分支不看）
+max_branches = 3
+# 已开源的仓库每 7 天检查一次（按仓库名分散到每一天），其余仓库每天检查。
+# 每天的克隆数从约 3.5 万降到约 4 千：GitHub 限流就是克隆太多引起的
+released_every_days = 7
+# 每次检查前先查这个肯定存在的仓库；查不到说明 GitHub 或网络有问题，这次不保存任何结果
+canary_repo = "Calvin1989/still-coming-soon"
+# 平时每天新失效的仓库只有零到两个。一次检查里超过 max(5 个, 3%) 个原本存在的仓库
+# 同时"不存在"，或超过 max(20 个, 20%) 个检查出错，就当作 GitHub 故障：不保存、不部署。
+# 2026-11-12 和 12-14 两次各有约 6 千、1.5 万个仓库被误判为失效，就是这种情况
+max_vanished = 5
+max_vanished_share = 0.03
+max_errors = 20
+max_error_share = 0.2
 
 [site]
 # 项目的 GitHub 地址，用于"申请更正"链接（指向 issues）。还没建仓库时留空。
 repo_url = "https://github.com/Calvin1989/still-coming-soon"
+# 网站地址：用于 canonical、分享卡片、sitemap、RSS 和徽章里的绝对链接
+site_url = "https://calvin1989.github.io/still-coming-soon/"

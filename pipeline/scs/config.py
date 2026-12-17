@@ -55,6 +55,18 @@ class ProbeConfig:
     blob_limit_bytes: int
     readme_chars: int
     max_listing_files: int
+    # 默认分支没有代码时，最多再看几个分支
+    max_branches: int = 3
+    # 已开源的仓库每隔几天检查一次（其余仓库每天检查）
+    released_every_days: int = 7
+    # 每次检查前先查这个肯定存在的仓库，查不到就不记录结果
+    canary_repo: str = "Calvin1989/still-coming-soon"
+    # 一次检查里，原本存在的仓库同时"不存在"超过 max(max_vanished, 比例 × 检查数) 个时，
+    # 或检查出错超过 max(max_errors, 比例 × 检查数) 个时，当作 GitHub 故障，不保存结果
+    max_vanished: int = 5
+    max_vanished_share: float = 0.03
+    max_errors: int = 20
+    max_error_share: float = 0.2
 
 
 @dataclass(frozen=True)
@@ -68,6 +80,10 @@ class Config:
     auto_series: dict[str, str]
     # 由 schedule.json 自动生成的会议（其余都是 config.toml 里手写的）
     auto_keys: frozenset[str] = frozenset()
+    # 网站地址，以 / 结尾
+    site_url: str = ""
+    # 不算论文自己仓库的工具库（小写的 owner/name），见 config.toml [links]
+    tools: frozenset[str] = frozenset()
 
     def held_venues(self, today: date) -> list[str]:
         return [k for k, v in self.venues.items() if v.held(today)]
@@ -154,7 +170,9 @@ def load(path: Path = DEFAULT_PATH, schedule_path: Path = DEFAULT_SCHEDULE) -> C
         ),
         probe=ProbeConfig(**p),
         repo_url=raw.get("site", {}).get("repo_url", ""),
+        site_url=raw.get("site", {}).get("site_url", ""),
         wait_days=raw.get("schedule", {}).get("wait_days", 0),
         auto_series=raw.get("auto", {}).get("series", {}),
         auto_keys=frozenset(auto),
+        tools=frozenset(r.lower() for r in raw.get("links", {}).get("tools", [])),
     )

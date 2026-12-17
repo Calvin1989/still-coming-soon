@@ -177,3 +177,12 @@ def test_venue_list_is_grouped_and_collapsible(tmp_path):
     assert tidy_title(r"$\beta$-DPO with $O(n \log n)$") == "β-DPO with O(n log n)"
     assert tidy_title(r"$C^2M^3$ and (FL)$^2$") == "C²M³ and (FL)²"
     assert tidy_title(r"\textsc{Gaze} Net") == "Gaze Net"
+
+
+def test_released_entry_links_to_branch_when_code_is_not_on_default_branch():
+    from scs.render_parts import repo_href
+
+    assert repo_href({"repo": "a/b"}) == "https://github.com/a/b"
+    assert (
+        repo_href({"repo": "a/b", "branch": "feat/x y"}) == "https://github.com/a/b/tree/feat/x%20y"
+    )

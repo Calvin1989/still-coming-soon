@@ -23,6 +23,8 @@ def snap(**kw):
         (snap(ext_bytes={".py": 300, ".csv": 900_000}), Status.PARTIAL),  # 有一点代码优先算 partial
         (snap(), Status.EMPTY),  # 一次提交都没有
         (RepoSnapshot("a/b", "t", exists=False), Status.GONE),
+        (RepoSnapshot("a/b", "t", exists=False, misses=1), Status.UNKNOWN),  # 只查不到一次
+        (RepoSnapshot("a/b", "t", exists=False, misses=2), Status.GONE),  # 连续两次
         (RepoSnapshot("a/b", "t", exists=False, error="timeout"), Status.UNKNOWN),
     ],
 )

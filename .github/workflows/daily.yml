@@ -5,7 +5,7 @@ name: daily
 on:
   schedule:
     # GitHub 的定时任务负载高时会延迟甚至跳过某一次（不报错），所以一天两次：
-    # 早上那次被跳过时晚上补上；两次都跑也只是多检查一遍。
+    # 早上那次被跳过或失败时晚上补上；早上已经成功提交的话，晚上那次直接跳过。
     - cron: "17 2 * * *"   # UTC 02:17，北京时间 10:17
     - cron: "17 14 * * *"  # UTC 14:17，北京时间 22:17（备用）
   workflow_dispatch:
@@ -22,17 +22,34 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    outputs:
+      ran: ${{ steps.today.outputs.done != 'true' }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 30  # 下一步要看最近的提交里有没有今天的检查
+      - name: Skip if today's check is already in
+        id: today
+        if: github.event_name == 'schedule'
+        run: |
+          if git log -30 --format=%s | grep -qx "data: daily check $(date -u +%F)"; then
+            echo "今天已经检查过，跳过"
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v6
+        if: steps.today.outputs.done != 'true'
         with:
           python-version: "3.12"
       - name: Look for newly announced conferences
+        if: steps.today.outputs.done != 'true'
         working-directory: pipeline
         run: python -m scs schedule  # 读不到 ccfddl 时保留原来的记录，不影响后面的步骤
       - name: Check repositories and build
+        if: steps.today.outputs.done != 'true'
         working-directory: pipeline
         run: |
+          # GitHub 限流或网络故障时 probe 会报错退出（见 scs.probe.outage_reason）：
+          # 后面的提交和部署都不会执行，网站保持上一次的数据，晚上那次再重试。
           # 只处理开幕满 wait_days 天、且已经抓过论文的会议（见 pipeline/config.toml）
           venues=$(python -m scs venues --when due --with-data)
           echo "venues: $venues"
@@ -42,25 +59,29 @@ jobs:
             python -m scs build  --venue "$v"
           done
           python -m scs render
+          python -m scs readme  # README 里的统计数字，和网站用同一份数据
       - name: Commit data
+        if: steps.today.outputs.done != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/links data/snapshots data/schedule.json
+          git add data/links data/snapshots data/events data/schedule.json README.md README.zh-CN.md
           git diff --cached --quiet && exit 0
           git commit -m "data: daily check $(date -u +%F)"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep $((i * 10)); done
           exit 1
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.today.outputs.done != 'true'
         with:
           path: public
 
   deploy:
     needs: update
+    if: needs.update.outputs.ran == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

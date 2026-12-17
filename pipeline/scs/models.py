@@ -51,6 +51,8 @@ class RepoLink:
     where: str = "abstract"  # 链接出现的位置：abstract（arXiv 接口里的摘要）或 Fragment.kind
     sentence: str = ""  # 论文里给出链接的那句话
     future: bool = False  # 这句话是"将会发布"而不是"已经发布"
+    # 链接指向仓库里的某个目录（…/tree/<分支>/<目录>）时的目录，大仓库里放了很多项目时用
+    path: str = ""
 
 
 @dataclass(frozen=True)
@@ -72,11 +74,24 @@ class RepoSnapshot:
     tasks: tuple[tuple[bool, str], ...] = ()
     # 已经放了哪些类别（代码文件、README 里的下载链接），只在有勾选项时记录，见 scs.checklist
     present_kinds: tuple[str, ...] = ()
+    # 连续几次检查都说"仓库不存在"。只有一次时可能是 GitHub 临时出错，
+    # 判定时当作"待确认"，网站上沿用上一次的结果，见 scs.probe.merge_snapshot
+    misses: int = 0
+    # 文件列表来自哪个分支；空字符串表示默认分支。默认分支没有代码、其他分支有时才会设置
+    branch: str = ""
+    # 论文链接指向仓库里某个目录时（google-research/google-research/tree/master/xxx），
+    # 这个目录下各扩展名的文件大小。目录不存在时是空字典
+    dirs: dict[str, dict[str, int]] = field(default_factory=dict)
 
     @property
     def gone(self) -> bool:
-        """确认仓库不存在（不是网络问题）。"""
+        """检查结果是仓库不存在（不是网络问题），包括还没确认的那一次。"""
         return not self.error and not self.exists
+
+    @property
+    def pending(self) -> bool:
+        """只有一次检查说仓库不存在，还要再查一次才算失效。"""
+        return self.gone and self.misses == 1
 
 
 class Status(StrEnum):

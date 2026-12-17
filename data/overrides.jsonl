@@ -1,0 +1,6 @@
+{"paper_id": "arxiv:2608.30194", "action": "not_own", "note": "FastVideo 是论文拿来测试的别人的视频生成框架（原文：we additionally apply our framework to … FastWan）"}
+{"paper_id": "arxiv:2505.18600", "action": "not_own", "note": "OSEDiff 是论文对比用的开源模型（原文：the open-source OSEDiff model … available at）"}
+{"paper_id": "arxiv:2408.13623", "action": "not_own", "note": "摘要末尾的 diffusers 是 Hugging Face 的通用库，不是论文自己的代码"}
+{"paper_id": "arxiv:2411.12580", "action": "not_own", "note": "kronfluence 是论文拿来对比的公开实现（原文：with the public implementation at）"}
+{"paper_id": "arxiv:2403.13802", "action": "not_own", "note": "flash-linear-attention 是论文列举的其他线性注意力模型的代码库（原文：several others listed at FLA）"}
+{"paper_id": "arxiv:2510.22956", "action": "not_own", "note": "NoLiMa 是论文参加评测的排行榜（原文：our best performing model ranks #2 in the NoLiMa leaderboard）"}

@@ -87,6 +87,15 @@ _NOT_OWN = re.compile(
     r"(?!(?:this|our|all|the\s+experiments|these|the\s+present)\b))",
     re.IGNORECASE,
 )
+# 只检查紧挨着链接的那一句（不检查整段话）：这些说法在段落其他地方出现很常见，
+# 只有就在链接前面时才说明链接是别人的代码，例如 "we utilize the open-source toolkit X github.com/…"
+_NOT_OWN_NEAR = re.compile(
+    r"\bbase[sd]?\s+(?:our\s+)?(?:code|codebase|implementation)s?\s+on"
+    r"|\bwhose\s+(?:official\s+)?(?:code|implementation)"
+    r"|\b(?:takes?|took|draws?|drew)\s+inspiration|\binspired\s+(?:by|from)|\bleaderboard\b"
+    r"|\bwe\s+(?:employ|utili[sz]|adopt)\w*",
+    re.IGNORECASE,
+)
 _FUTURE = re.compile(
     r"\b(?:will be|would be|to be (?:released|made|open)|upon (?:acceptance|publication)"
     r"|coming soon|soon|after (?:the )?(?:review|acceptance|publication)|forthcoming)\b",
@@ -204,31 +213,49 @@ def is_page_only(sentence: str) -> bool:
     return bool(_PAGE.search(before_link)) and not _CODE_WORD.search(before_link)
 
 
-def is_self_reference(sentence: str) -> bool:
-    if _NOT_OWN.search(sentence):
+def is_self_reference(sentence: str, near: bool = True) -> bool:
+    """这句话在说"我们的代码"。near：sentence 是紧挨着链接的那一句（不是整段话）。"""
+    if _NOT_OWN.search(sentence) or (near and _NOT_OWN_NEAR.search(sentence)):
         return False
     return any(p.search(sentence) for p in _SELF_REFERENCE)
 
 
-def _candidates(fragment: Fragment) -> Iterable[tuple[str, str]]:
-    """一段话里属于论文自己的仓库，返回 [(repo, 那句话)]。"""
+_TREE_DIR = re.compile(
+    r"github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/tree/[^/\s]+/([A-Za-z0-9._/-]+)", re.IGNORECASE
+)
+
+
+def dir_after(text: str, pos: int) -> str:
+    """链接指向仓库里某个目录（…/tree/<分支>/<目录>）时返回目录，否则返回空字符串。
+
+    指向单个文件（…/blob/…）的不算：那通常是论文附录里引用自己仓库的某个文件。
+    """
+    m = _TREE_DIR.match(text, pos)
+    return m.group(1).rstrip("/.,;:") if m else ""
+
+
+def _candidates(fragment: Fragment) -> Iterable[tuple[str, str, str]]:
+    """一段话里属于论文自己的仓库，返回 [(repo, 那句话, 目录)]。"""
     if fragment.kind in _NEVER_OWN:
         return
     text = _normalize(fragment.text)
-    from_hrefs = [r for h in fragment.hrefs for r, _ in find_repos(h)]
-    in_text = [(_complete(repo, from_hrefs), pos) for repo, pos in find_repos(text)]
-    for repo, pos in in_text:
+    from_hrefs = [(r, dir_after(h, pos)) for h in fragment.hrefs for r, pos in find_repos(h)]
+    href_repos = [r for r, _ in from_hrefs]
+    in_text = [
+        (_complete(repo, href_repos), pos, dir_after(text, pos)) for repo, pos in find_repos(text)
+    ]
+    for repo, pos, path in in_text:
         sentence = sentence_before(text, pos)
         if is_page_only(sentence):
             continue
         if fragment.kind in _ALWAYS_OWN or is_self_reference(sentence):
-            yield repo, sentence
+            yield repo, sentence, path
     # 链接文字不是网址的情况（例如 "Code is available here" 里的 here 是链接）
-    shown = {r.lower() for r, _ in in_text}
-    own_context = fragment.kind in _ALWAYS_OWN or is_self_reference(text[:400])
-    for repo in from_hrefs:
+    shown = {r.lower() for r, _, _ in in_text}
+    own_context = fragment.kind in _ALWAYS_OWN or is_self_reference(text[:400], near=False)
+    for repo, path in from_hrefs:
         if repo.lower() not in shown and own_context:
-            yield repo, text[:300]
+            yield repo, text[:300], path
 
 
 def _complete(repo: str, href_repos: list[str]) -> str:
@@ -262,23 +289,28 @@ def _shortest_prefix(repo: str, others: list[str]) -> str:
     return min(prefixes, key=len) if prefixes else repo
 
 
-def choose_from_fulltext(full: FullText) -> RepoLink | None:
-    """从正文里挑出论文自己的仓库：位置优先级高的优先，同级按出现顺序。"""
-    best: tuple[int, int, str, str, str] | None = None
+def choose_from_fulltext(full: FullText, tools: frozenset[str] = frozenset()) -> RepoLink | None:
+    """从正文里挑出论文自己的仓库：位置优先级高的优先，同级按出现顺序。
+
+    tools：常被引用的工具库（vllm、nanoGPT…），出现在摘要以外的地方时不算论文自己的仓库。
+    """
+    best: tuple[int, int, str, str, str, str] | None = None
     order = 0
     all_repos: dict[str, str] = {}
     for frag in full.fragments:
         if frag.kind in _NEVER_OWN:
             continue
-        for repo, sentence in _candidates(frag):
+        for repo, sentence, path in _candidates(frag):
+            if frag.kind != "abstract" and repo.lower() in tools:
+                continue
             all_repos.setdefault(repo.lower(), repo)
             key = (_PRIORITY.get(frag.kind, 5), order)
             order += 1
             if best is None or key < best[:2]:
-                best = (*key, repo, sentence, frag.kind)
+                best = (*key, repo, sentence, frag.kind, path)
     if best is None:
         return None
-    _, _, repo, sentence, kind = best
+    _, _, repo, sentence, kind, path = best
     seen_anywhere = [
         r
         for frag in full.fragments
@@ -286,25 +318,29 @@ def choose_from_fulltext(full: FullText) -> RepoLink | None:
         for source in (frag.text, *frag.hrefs)
         for r, _ in find_repos(source)
     ]
-    repo = _shortest_prefix(repo, seen_anywhere)
+    shorter = _shortest_prefix(repo, seen_anywhere)
     return RepoLink(
         paper_id=full.paper_id,
-        repo=repo,
+        repo=shorter,
         all_repos=tuple(all_repos.values()),
         where=kind,
-        sentence=quote_with_link(sentence, repo),
+        sentence=quote_with_link(sentence, shorter),
         future=bool(_FUTURE.search(sentence)),
+        path=path if shorter == repo else "",
     )
 
 
 def link_for(paper: Paper) -> RepoLink | None:
     """只用 arXiv 接口里的摘要和备注：取第一个不是"项目主页"的链接。"""
     text = _normalize(paper.text)
-    candidates = ((repo, sentence_before(text, pos)) for repo, pos in find_repos(paper.text))
-    chosen = next(((r, s) for r, s in candidates if not is_page_only(s)), None)
+    candidates = (
+        (repo, sentence_before(text, pos), dir_after(text, pos))
+        for repo, pos in find_repos(paper.text)
+    )
+    chosen = next(((r, s, d) for r, s, d in candidates if not is_page_only(s)), None)
     if chosen is None:
         return None
-    repo, sentence = chosen
+    repo, sentence, path = chosen
     return RepoLink(
         paper_id=paper.paper_id,
         repo=repo,
@@ -312,13 +348,16 @@ def link_for(paper: Paper) -> RepoLink | None:
         where="abstract",
         sentence=quote_with_link(sentence, repo),
         future=bool(_FUTURE.search(sentence)),
+        path=path,
     )
 
 
-def resolve(paper: Paper, full: FullText | None) -> RepoLink | None:
+def resolve(
+    paper: Paper, full: FullText | None, tools: frozenset[str] = frozenset()
+) -> RepoLink | None:
     """合并两个来源：有正文时以正文为准（正文也包含摘要），正文里找不到再用接口摘要。"""
     if full is not None and full.available:
-        chosen = choose_from_fulltext(full)
+        chosen = choose_from_fulltext(full, tools)
         if chosen is not None:
             return chosen
     link = link_for(paper)
@@ -410,17 +449,37 @@ def _covers(short: str, long: str) -> bool:
     return bool(tokens) and all(t in words or t in acronyms for t in tokens)
 
 
+def edit_distance(a: str, b: str, limit: int) -> int:
+    """两个字符串的编辑距离；超过 limit 时返回 limit + 1（不用算完）。"""
+    if abs(len(a) - len(b)) > limit:
+        return limit + 1
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        if min(cur) > limit:
+            return limit + 1
+        prev = cur
+    return prev[-1]
+
+
 def _similar(a: str, b: str) -> bool:
-    """两个仓库名是不是同一个东西的不同写法。"""
+    """两个仓库名是不是同一个东西的不同写法。
+
+    包括拼写错误：power-asymmetric 和 power-assymetric（名字较长时最多差 2 个字母）。
+    """
     na, nb = _norm(a), _norm(b)
     short, long = sorted((na, nb), key=len)
     if len(short) >= 3 and short in long:
+        return True
+    if len(short) >= 8 and edit_distance(na, nb, 2) <= 2:
         return True
     return _covers(a, b) or _covers(b, a)
 
 
 def fallback_repos(link: RepoLink) -> list[str]:
-    """主链接的仓库不存在时再试的仓库，按顺序。
+    """主链接的仓库不存在或没有代码时再试的仓库，按顺序。
 
     论文里经常给出两个写法不同的链接（摘要和正文不一致、改过名、后面粘了单词）。
     只要其中一个有代码，就不算没兑现：宁可漏判，也不冤枉作者。

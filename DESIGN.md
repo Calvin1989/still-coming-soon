@@ -1,6 +1,6 @@
 # still-coming-soon 设计文档
 
-> 状态：M1、M2、M4 已完成（ICLR、CVPR、AAAI 2025），网站已重新设计、尚未部署。结果见第 10–12 节。
+> 状态：已上线（[网站](https://calvin1989.github.io/still-coming-soon/)），11 个会议系列、27 届会议，每天检查。早期结果见第 10–12 节，最近的改动见第 21 节。
 
 ## 1. 做什么
 
@@ -173,9 +173,9 @@ still-coming-soon/
 |---|---|---|
 | M1 | 跑通 ICLR 2025：拿论文 → 从摘要提取链接 → 检查仓库 → 输出统计 | 一份数字：有多少空仓库。数字不好看就及时止损 |
 | M2 ✅ | 正文链接提取（arXiv HTML），用 300 篇随机样本重新测比例 | 见第 11 节 |
-| M3 ✅（未部署） | 网站：中英双语列表页 + 规则说明页；GitHub Actions 定时更新和部署 | public/ |
+| M3 ✅ | 网站：中英双语列表页 + 规则说明页；GitHub Actions 定时更新和部署 | public/ |
 | M4 ✅ | 加 CVPR 2025、AAAI 2025，比较各会议的兑现率 | 见第 12 节 |
-| M5 | 建 GitHub 仓库、部署网站；全量正文分析交给 Actions；视情况加更多会议（NeurIPS、ACL、ACM MM 等） | 正式上线 |
+| M5 ✅ | 建 GitHub 仓库、部署网站；全量正文分析交给 Actions；视情况加更多会议（NeurIPS、ACL、ACM MM 等） | 正式上线 |
 
 ## 10. M1 结果（2026-11-08，ICLR 2025）
 
@@ -368,5 +368,33 @@ CVPR 2026 一页从 2.6 万像素降到约 7 千，手机上从约 4 万降到 1
 - **上次拉到哪天**记在 `data/harvest.json`，由 finish 任务在全部成功后才更新；有任务失败就不更新，下次从旧日期重新拉。
 - **只拉 cs**：主类别是 stat.ML、eess.IV 的论文一般都交叉列到 cs，在 cs 集合里；纯 eess 的极少。
 - 测试里存了一段 arXiv 的真实返回（`tests/fixtures/oai_page.xml`），防止解析和实际格式对不上。注意 arXiv 给的翻页标记本身就是编码过的文字，发回时要再整体编码一次（浏览器里验证过能翻到第二页）。
-- 顺带把 actions/checkout、setup-python 升到 v5、v6（GitHub 提示旧版用的 Node.js 20 已弃用）。
+- 顺带把用到的 actions 都升到用 Node.js 24 的版本（GitHub 提示 Node.js 20 已弃用）：checkout v5、setup-python v6、upload-artifact v6、download-artifact v7、upload-pages-artifact v5、deploy-pages v5。upload-pages-artifact 从 v4 起默认不上传以点开头的隐藏文件，网站输出里没有这类文件，不受影响。
+- **第一次运行（12 月 2 日）**：harvest 从 6 月 13 日拉到 12 月 2 日，用了 14 分钟，GitHub 的服务器能正常访问 OAI-PMH；29 个会议里 28 个成功，ACM MM 2026 补上了。ICML 2025 失败在提交那一步：二十多个任务在两三分钟内同时推送，5 次重试都被别人抢先。改成各会议任务把结果作为 artifact 交给 finish，由 finish 一次提交；finish 在 harvest 成功时就运行，有会议失败也照样提交其他会议的数据，只是不更新 `data/harvest.json`。
 
+## 21. 防止故障数据上线、降低检查量、人工更正（2026-12-17）
+
+**起因**：查看每天的检查历史，11 月 12 日和 12 月 14 日各有一次运行把约 6 千、1.5 万个仓库（后一次占全部的 84%）判成"已失效"，照常提交并部署，半天后的下一次运行才恢复。这些快照里没有错误信息，是 git 的报错里出现了 `could not read username`，被当成仓库不存在。最可能的原因是每天两次、每次约 1.8 万个匿名克隆，被 GitHub 限流后返回 401。
+
+- **哨兵**：每次检查前先 `git ls-remote` 本项目的仓库（`canary_repo`），查不到就报错退出，不保存任何结果。
+- **故障判断**（`probe.outage_reason`）：一次检查里原本存在的仓库同时"不存在"超过 max(5 个, 3%)，或出错超过 max(20 个, 20%)，就当作故障，报错退出。平时每天新失效的只有零到两个。报错后 daily 的提交和部署都不执行，网站保持上一次的数据，晚上的备用运行再试。
+- **失效要连续两次确认**（`probe.merge_snapshot`、快照的 `misses` 字段）：第一次查不到时沿用上次的结果，状态不变；连续第二次才算失效。以前没见过的仓库第一次查不到时显示为"检查失败"（unknown），第二天确认。检查出错（超时等）时也沿用上次的结果，不再用空结果覆盖。
+- **分层检查**：已开源的仓库每 7 天查一次，按仓库名分散到每一天（`due_today`）；其余仓库每天查。早上那次已经成功提交时，晚上的备用运行直接跳过。每天的克隆从约 3.5 万次降到约 3,600 次，限流的根源也去掉了。全部会议跑一遍约 10 分钟。
+- **其他分支**：默认分支没有代码时，再看其他分支（网页、文档、机器人分支除外，最多 3 个），取代码最多的那个。12 月 17 日全量运行：895 个空仓库和只有少量代码的仓库里，有 21 个的代码在其他分支（例如 `code`、`dev`、`FedTSP_CVPR2026`），从"未兑现"改为"已开源"，网站上写明分支并直接链接过去。一个仓库放几个项目、每个项目一个分支时，取到的不一定是这篇论文的分支；按"宁可漏判"的原则算已开源，读者可以点进分支核对。
+- **快照瘦身**：已开源的仓库不再保存 README（只有没兑现的仓库要从 README 里找"即将开源"的原话；发布清单单独保存，不受影响）。README 原来占快照文件的七成，快照从 35 MB 降到约 12 MB，已开源仓库改 README 也不会再出现在每天的提交里。
+- **人工更正**（`data/overrides.jsonl`，`scs.overrides`）：自动判定每天重跑，直接改数据会被覆盖，所以更正单独存一个文件，在 links 和 build 两步应用。四种：`repo`（代码在另一个仓库）、`not_own`（找到的仓库是别人的代码）、`elsewhere`（代码不在 GitHub 上，算已开源）、`exclude`（不该列出）。每条必须写 issue 编号或说明，网站上标出"已人工更正"并链接到 issue。格式不对时测试失败。
+- **README 自动生成**（`python -m scs readme`）：两个 README 里 `<!-- stats:start -->` 和 `<!-- stats:end -->` 之间的数字每天和网站一起生成，比例的算法和网站首页相同。
+
+
+## 22. 判定准确性、变化记录和公开数据（2026-12-17）
+
+第 21 节之后接着做的几件事，判定规则的每一处改动都用全部数据跑过，逐条看过受影响的论文。
+
+- **常见工具库**（`config.toml` 的 `[links] tools`）：nanoGPT、vllm、tiktoken、jax、diffusers、Time-Series-Library、llm-attacks、equinox 等。出现在摘要以外的地方时不算论文自己的仓库。摘要里的链接仍然总算（工具库团队自己的论文会这样写）。
+- **引用别人代码的说法**（`links._NOT_OWN_NEAR`）：we utilize/adopt/employ …、we base our implementation on …、whose code can be found here、inspired by、leaderboard。只检查紧挨着链接的那一句：第一版也拿去检查整段话，把一篇论文自己的仓库（`simonheilig/porthamiltonian-dgn`，同段里有 "inspired by"）误判成别人的，改了。最终 28 篇论文受影响，逐条看过都对，其中几篇因此找到了真正属于自己的仓库（`cleanlab` → `outlier-gradient-analysis`、`llm-attacks` → `AutoDAN`、SEDD → `s-sahoo/duo`、gRNAde → `darkflash03/SOLD`）。
+- **多篇论文认领同一个仓库**：144 个，绝大多数是同一团队多篇论文共用一个仓库（LMOps、EasyEdit、OpenOCR）。规则管不到的 6 个误认写进了 `data/overrides.jsonl`，每条写明论文原话作为依据。HEBO、LTRP 两条看原话判断不了，没动。
+- **子目录**（`build.code_dir`）：论文链接到 `…/tree/<分支>/<目录>` 时，只看那个目录有没有代码。共 106 条这样的链接。第一版对所有目录都这样做，21 篇从"已开源"变成"空"，逐个看后发现一半是冤枉的：框架里的示例和配置目录（`mmpose/projects/rtmo`，代码在 mmpose 主体里）、提示词和补充材料目录、改过结构后已经不存在的目录。收紧为：目录必须存在、最多两层、名字不是 examples/projects/contrib/configs/prompts/extensions/papers/数据/文档之类。最终 10 篇变为"空"，都是多项目仓库里这篇论文的目录只有 README（如 `AdvancedLiterateMachinery/OCR/Platypus`、`IntelLabs/…/SK-VQA`），1 篇只有少量代码。
+- **备选仓库**：从"主链接不存在时"扩到"主链接没有代码时"，并容忍名字里差两个字母以内的拼写错误（`power-asymmetric` / `power-assymetric`）。
+- **项目主页模板里的 JS**（`probe.VENDOR_EXT`）：`*.min.js` 和 bulma、jquery、bootstrap、fontawesome 等前端库的文件不计入代码量。只放了项目主页的仓库（共用同一个模板，前端库约 409 KB）以前被算成已开源，现在是"只有少量代码"。已开源的仓库每周重新检查，一周内全部按新规则更新。
+- **变化记录**（`scs.events`，`data/events/<venue>.jsonl`）：每次检查后记下状态变化。只记作者真的做了什么的情况（有新提交，或仓库出现/消失）；判定规则改动引起的变化不记，否则这次的改动会被当成"本周新兑现"。网站新增"最近变化"页和 RSS（`feed.xml`）。
+- **公开数据和传播**：网站输出 `data/papers.csv`（全部论文一张表）、各会议的 JSON、每个会议的 shields.io 徽章（`badge/<venue>.json`）、`sitemap.xml`、`robots.txt`；每页加了 canonical、中英文互指和分享卡片（Open Graph）。分享卡片图和 README 截图由 `pipeline/scripts/screenshots.py` 生成（需要 playwright，不在每日任务里，数字变化大时手动跑一次）。
+- 没做：兑现曲线（会后 90/180/365 天有多少兑现）。需要每篇论文的历史状态，变化记录从今天开始积累，几个月后再做。

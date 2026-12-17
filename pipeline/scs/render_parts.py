@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from html import escape
 from typing import Any
+from urllib.parse import quote
 
 # 方格图和列表里的顺序
 WAFFLE_ORDER = ("empty", "partial", "gone", "data_only", "unknown", "released")
@@ -180,7 +181,8 @@ def _has(row: dict[str, Any], status: str, t: dict[str, Any], promise: re.Patter
             f'<div class="box">{body}</div></figure>'
         )
     repo = escape(row["repo"])
-    repo_link = f'<a href="https://github.com/{repo}">{repo}</a>'
+    shown = escape(f"{row['repo']}/{row['path']}") if row.get("path") else repo
+    repo_link = f'<a href="{escape(repo_href(row))}">{shown}</a>'
     caption = t["has"].format(repo=repo_link)
     if status == "gone":
         inner = f'<p class="absent">{escape(t["gone_text"])}</p>'
@@ -192,6 +194,7 @@ def _has(row: dict[str, Any], status: str, t: dict[str, Any], promise: re.Patter
             )
     if row.get("linked_repo"):
         inner += f'<p class="note">{escape(t["fallback_note"].format(repo=row["linked_repo"]))}</p>'
+    inner += _correction(row, t)
     readme = ""
     if row.get("promise_text"):
         readme = (
@@ -212,6 +215,36 @@ def _checklist(row: dict[str, Any], t: dict[str, Any]) -> str:
     items = "".join(f"<li>{escape(text)}</li>" for text in c["open"])
     note = t["checklist_note"].format(done=c["done"], total=c["total"])
     return f'<div class="checklist"><p>{escape(note)}</p><ul>{items}</ul></div>'
+
+
+def repo_href(row: dict[str, Any]) -> str:
+    """仓库地址；代码不在默认分支时直接指向那个分支；人工更正为 GitHub 以外的地址时用那个地址。"""
+    if row.get("elsewhere"):
+        return row["elsewhere"]
+    url = f"https://github.com/{row['repo']}"
+    if row.get("branch") or row.get("path"):
+        url += f"/tree/{quote(row.get('branch') or 'HEAD', safe='/')}"
+    if row.get("path"):
+        url += f"/{quote(row['path'], safe='/')}"
+    return url
+
+
+def _correction(row: dict[str, Any], t: dict[str, Any], inline: bool = False) -> str:
+    """人工更正过的条目：写明更正内容和对应的 issue，读者能核对。"""
+    c = row.get("correction")
+    if not c:
+        return ""
+    link = (
+        f' <a href="{escape(c["issue"])}">{escape(t["corrected_issue"])}</a>'
+        if c.get("issue")
+        else ""
+    )
+    if inline:
+        return (
+            f'<span class="fix" title="{escape(c["note"])}">{escape(t["corrected"])}{link}</span>'
+        )
+    note = t["corrected_note"].format(note=c["note"]) if c["note"] else t["corrected"]
+    return f'<p class="note">{escape(note)}{link}</p>'
 
 
 def _sub(row: dict[str, Any], status: str, t: dict[str, Any]) -> str:
@@ -236,10 +269,14 @@ def entry(row: dict[str, Any], t: dict[str, Any], promise: re.Pattern[str]) -> s
     attrs = f'id="{entry_id(row["paper_id"])}" data-status="{status}"{extra} data-search="{search}"'
     if status == "released":
         repo = escape(row["repo"])
+        label = escape(f"{row['repo']}/{row['path']}") if row.get("path") else repo
+        if row.get("branch"):  # 默认分支没有代码，说明代码在哪个分支，读者可以自己点进去核对
+            label = escape(t["on_branch"].format(repo=row["repo"], branch=row["branch"]))
         return (
             f'<li class="entry plain" {attrs}><div class="row">{cell}<span class="what">'
             f'<a class="title" href="{escape(row["url"])}">{escape(title)}</a>'
-            f'<a class="repo" href="https://github.com/{repo}">{repo}</a></span></div>'
+            f'<a class="repo" href="{escape(repo_href(row))}">{label}</a>'
+            f"{_correction(row, t, inline=True)}</span></div>"
             f"{_checklist(row, t)}</li>"
         )
     days = escape(t["days_after"].format(d=row["promised_days"]))

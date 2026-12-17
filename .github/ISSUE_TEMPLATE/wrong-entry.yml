@@ -7,7 +7,9 @@ body:
     attributes:
       value: |
         If you have just pushed your code, you don't need to open an issue: the next daily check (02:17 UTC) picks it up.
+        When the default branch has no code, other branches are checked too (except website branches such as gh-pages).
         如果你刚上传了代码，不需要提 issue：下一次每日检查（北京时间 10:17 左右）会自动更新。
+        默认分支没有代码时，也会检查其他分支（gh-pages 这类网页分支除外）。
   - type: input
     id: paper
     attributes:

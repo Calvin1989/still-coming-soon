@@ -5,6 +5,11 @@
     public/<year>.html           某一年：逐年对比表 + 这一年各会议的方格图
     public/<venue>.html          一个会议的完整列表
     public/about.html            判定规则
+    public/changes.html          最近变化（作者推送了代码、仓库失效等）
+    public/feed.xml              最近变化的 RSS（Atom）
+    public/data/                 公开数据：papers.csv（全部论文）和各会议的 JSON
+    public/badge/<venue>.json    shields.io 徽章（未兑现比例）
+    public/sitemap.xml、robots.txt
     public/zh/…                  中文版，结构相同
     public/static/               样式、脚本、字体
 """
@@ -18,6 +23,16 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from scs.render_extra import (
+    all_events,
+    badge,
+    changes_content,
+    feed,
+    head_links,
+    papers_csv,
+    robots,
+    sitemap,
+)
 from scs.render_index import (
     Upcoming,
     default_year,
@@ -86,6 +101,7 @@ def _page(
     checked: str,
     repo_url: str,
     scripts: str = "",
+    site_url: str = "",
 ) -> str:
     t = strings[lang]
     other = "zh" if lang == "en" else "en"
@@ -100,11 +116,14 @@ def _page(
         lang="zh-CN" if lang == "zh" else "en",
         title=escape(title),
         description=escape(t["description"]),
+        head_links=head_links(site_url, lang, name, title, t["description"]),
         root="" if lang == "en" else "../",
         nav_index=escape(t["nav_index"]),
         nav_about=escape(t["nav_about"]),
         current_index=current if name == "index.html" or re.fullmatch(r"\d{4}\.html", name) else "",
         current_about=current if name == "about.html" else "",
+        current_changes=current if name == "changes.html" else "",
+        nav_changes=escape(t["nav_changes"]),
         other_lang="zh-CN" if other == "zh" else "en",
         other_lang_url=("zh/" if other == "zh" else "../") + name,
         other_lang_name=escape(strings[other]["lang_name"]),
@@ -122,6 +141,7 @@ def render_site(
     promise: re.Pattern[str] | None = None,
     upcoming: list[Upcoming] = (),
     wait_days: int = 0,
+    site_url: str = "",
 ) -> list[Path]:
     """sites：各会议 build 生成的数据。promise：README 里承诺短语的正则，用来做荧光笔标记。
 
@@ -136,6 +156,8 @@ def render_site(
         (r["checked_at"] for s in sites for r in s["rows"]),
         default=max(s["built_on"] for s in sites),
     )
+    today = max(s["built_on"] for s in sites)
+    events = all_events(sites)
     written = []
     for lang in LANGS:
         t = strings[lang]
@@ -165,12 +187,44 @@ def render_site(
             for s in sites
         ]
         pages.append(("about.html", t["title_about"], about_content(lang), ""))
+        pages.append(
+            ("changes.html", t["title_changes"], changes_content(events, t, today, root), "")
+        )
         for name, title, content, scripts in pages:
             path = folder / name
             path.write_text(
-                _page(lang, name, title, content, strings, checked, repo_url, scripts),
+                _page(lang, name, title, content, strings, checked, repo_url, scripts, site_url),
                 encoding="utf-8",
             )
             written.append(path)
     shutil.copytree(WEB_DIR / "static", out_dir / "static", dirs_exist_ok=True)
+    written += _extras(sites, events, out_dir, strings["en"], site_url, today, pages)
     return written
+
+
+def _extras(
+    sites: list[dict[str, Any]],
+    events: list[dict[str, Any]],
+    out_dir: Path,
+    t: dict[str, Any],
+    site_url: str,
+    today: str,
+    pages: list[tuple[str, str, str, str]],
+) -> list[Path]:
+    """RSS、sitemap、公开数据、徽章。"""
+    files: dict[str, str] = {
+        "data/papers.csv": papers_csv(sites),
+        **{f"data/{s['venue']}.json": json.dumps(s, ensure_ascii=False) for s in sites},
+        **{f"badge/{s['venue']}.json": badge(s) for s in sites},
+    }
+    if site_url:
+        files["feed.xml"] = feed(events, t, site_url, today)
+        files["sitemap.xml"] = sitemap(site_url, [name for name, *_ in pages])
+        files["robots.txt"] = robots(site_url)
+    out = []
+    for name, text in files.items():
+        path = out_dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+        out.append(path)
+    return out

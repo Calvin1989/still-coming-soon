@@ -11,10 +11,12 @@ from typing import Any
 from scs.models import Fragment, FullText, Paper, RepoLink, RepoSnapshot
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+# 人工更正，见 scs.overrides
+OVERRIDES = DATA_DIR / "overrides.jsonl"
 
 
 def path_for(stage: str, venue: str, data_dir: Path = DATA_DIR) -> Path:
-    """stage 是 papers / fulltext / links / snapshots 之一。"""
+    """stage 是 papers / fulltext / links / snapshots / events 之一。"""
     return data_dir / stage / f"{venue}.jsonl"
 
 
@@ -41,6 +43,12 @@ def load_papers(venue: str, data_dir: Path = DATA_DIR) -> list[Paper]:
     return [Paper(**r) for r in read_jsonl(path_for("papers", venue, data_dir))]
 
 
+def save_links(venue: str, links: list[RepoLink], data_dir: Path = DATA_DIR) -> None:
+    """path（链接指向的目录）大多为空，为空时不写，省空间、也不让每行都多一个字段。"""
+    rows = ({k: v for k, v in asdict(link).items() if k != "path" or v} for link in links)
+    write_jsonl(path_for("links", venue, data_dir), rows)
+
+
 def load_links(venue: str, data_dir: Path = DATA_DIR) -> list[RepoLink]:
     return [
         RepoLink(**{**r, "all_repos": tuple(r["all_repos"])})
@@ -49,7 +57,7 @@ def load_links(venue: str, data_dir: Path = DATA_DIR) -> list[RepoLink]:
 
 
 # 快照里大多数仓库都为空的字段，为空时不写，省空间
-_OPTIONAL = ("tasks", "present_kinds")
+_OPTIONAL = ("tasks", "present_kinds", "misses", "branch", "dirs")
 
 
 def save_snapshots(venue: str, snapshots: list[RepoSnapshot], data_dir: Path = DATA_DIR) -> None:

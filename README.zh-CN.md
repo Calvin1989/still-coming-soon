@@ -21,69 +21,73 @@
 </p>
 
 <p align="center">
-  <a href="https://calvin1989.github.io/still-coming-soon/zh/"><img src="docs/images/home.zh.png" width="760" alt="网站首页：标题比较 ICLR 2026（4.0%）和 CVPR 2026（9.5%），下面是年份标签和各会议的方格图，红色表示仓库里至今没有代码"></a>
+  <a href="https://calvin1989.github.io/still-coming-soon/zh/"><img src="docs/images/home.zh.png" width="760" alt="网站首页：标题比较两个会议的未兑现比例，下面是逐年对比表和各会议的方格图，红色表示仓库里至今没有代码"></a>
 </p>
 
 ## 发现了什么
 
-我们在 arXiv 上找到了 NeurIPS、ICLR、ICML、CVPR、ICCV、ECCV、ACL、EMNLP、AAAI、IJCAI、ACM MM 在 2024–2026 年共 25 届会议的 **30,507 篇录用论文**，其中 **17,139 篇**给了自己的 GitHub 仓库。
+<!-- stats:start -->
+我们在 arXiv 上找到了 NeurIPS、ICLR、ICML、CVPR、ICCV、ECCV、ACL、EMNLP、AAAI、IJCAI、ACM MM 在 2024–2026 年共 27 届会议的 **32,002 篇录用论文**，其中 **17,750 篇**给了自己的 GitHub 仓库。
 
-- **1,079 个仓库至今没有代码**：要么是空的，要么只有几行，要么已经删了。其中 703 个已经等了一年以上。
-- **再等也不会有。** 两年前的会议未兑现 6.0%，去年的 6.4%，今年的 6.5%。会后几个月还没放出来的代码，之后基本也不会放了。
-- **大多数论文没说“即将开源”。** 这 1,079 篇里只有 115 篇写的是“代码将会公开”，其余的都把链接写成了代码所在的位置。
-- **各会议差别很大。** NeurIPS、ICLR、ICML 一直在 3%–6%；ECCV、EMNLP、AAAI、IJCAI、ACM MM 最高到 9%–13%。
+- **1,119 个仓库至今没有代码**：要么是空的，要么只有几行，要么已经删了。其中 748 个已经等了一年以上。
+- **再等也不会有。** 未兑现的比例：2024 年的会议 6.0%，2025 年的 6.3%，2026 年的 6.6%。会后几个月还没放出来的代码，之后基本也不会放了。
+- **大多数论文没说“即将开源”。** 这 1,119 篇里只有 118 篇写的是“代码将会公开”，其余的都把链接写成了代码所在的位置。
+- **各会议差别很大。** NeurIPS、ICLR、ICML 在 3%–5%；AAAI、EMNLP、IJCAI、ECCV、ACM MM 最高到 10%–13%。
 
-给了自己仓库、但仓库里至今没有代码的比例（2026-11-08）：
+给了自己仓库、但仓库里至今没有代码的比例（2026-12-17，每天自动更新）：
 
 | 会议 | 2024 | 2025 | 2026 |
 |---|---:|---:|---:|
-| NeurIPS | 3.4% | 4.0% | 3 月 6 日上线 |
-| ICLR | 3.4% | 3.8% | 4.0% |
-| ICML | 3.6% | 3.6% | 5.7% |
-| CVPR | 5.5% | 7.5% | 9.5% |
-| ICCV | – | 8.2% | – |
-| ECCV | 9.9% | – | 12 月 7 日上线 |
-| ACL | 8.7% | 7.7% | 7.0% |
-| EMNLP | 9.3% | 10.3% | 1 月 22 日上线 |
-| AAAI | 6.6% | 10.6% | 9.2% |
-| IJCAI | 6.4% | 11.9% | 11 月 13 日上线 |
-| ACM MM | 13.2% | 10.5% | 2 月 8 日上线 |
-| **合计** | **6.0%** | **6.4%** | **6.5%** |
+| NeurIPS | 3.3% | 3.7% | 3 月 6 日上线 |
+| ICLR | 3.5% | 3.9% | 3.6% |
+| ICML | 3.2% | 3.7% | 5.3% |
+| CVPR | 5.5% | 7.6% | 9.1% |
+| ICCV | – | 8.1% | – |
+| ECCV | 10.2% | – | 10.7% |
+| ACL | 8.8% | 7.3% | 7.0% |
+| EMNLP | 9.1% | 10.2% | 1 月 22 日上线 |
+| AAAI | 6.6% | 10.4% | 8.4% |
+| IJCAI | 6.4% | 12.5% | 11.5% |
+| ACM MM | 13.2% | 9.8% | 2 月 8 日上线 |
+| **合计** | **6.0%** | **6.3%** | **6.6%** |
 
 每个会议开幕 90 天后才上线，给作者留出整理代码的时间。[网站](https://calvin1989.github.io/still-coming-soon/zh/)上是每天更新的数字，以及背后的每一篇论文。
 
 <details>
-<summary>25 届会议的详细数字</summary>
+<summary>27 届会议的详细数字</summary>
 
 | 会议 | arXiv 上的录用论文 | 给了自己仓库 | 仓库为空 | 只有少量代码 | 仓库已失效 | 未兑现 |
 |---|---:|---:|---:|---:|---:|---:|
-| ICLR 2026 | 2,085 | 1,290 | 39 | 1 | 12 | 52 (4.0%) |
-| ICML 2026 | 2,577 | 1,468 | 63 | 2 | 19 | 84 (5.7%) |
-| ACL 2026 | 1,045 | 683 | 35 | 1 | 12 | 48 (7.0%) |
-| AAAI 2026 | 1,563 | 444 | 28 | 1 | 12 | 41 (9.2%) |
-| CVPR 2026 | 1,926 | 893 | 73 | 3 | 9 | 85 (9.5%) |
-| ICML 2025 | 1,319 | 784 | 20 | 1 | 7 | 28 (3.6%) |
-| ICLR 2025 | 1,626 | 1,022 | 23 | 5 | 11 | 39 (3.8%) |
-| NeurIPS 2025 | 2,345 | 1,410 | 39 | 1 | 16 | 56 (4.0%) |
-| CVPR 2025 | 1,393 | 655 | 37 | 6 | 6 | 49 (7.5%) |
-| ACL 2025 | 946 | 613 | 38 | 3 | 6 | 47 (7.7%) |
-| ICCV 2025 | 1,198 | 597 | 39 | 1 | 9 | 49 (8.2%) |
-| EMNLP 2025 | 926 | 610 | 50 | 4 | 9 | 63 (10.3%) |
-| ACM MM 2025 | 292 | 153 | 13 | 0 | 3 | 16 (10.5%) |
-| AAAI 2025 | 1,205 | 481 | 36 | 6 | 9 | 51 (10.6%) |
-| IJCAI 2025 | 297 | 143 | 12 | 1 | 4 | 17 (11.9%) |
-| ICLR 2024 | 1,071 | 679 | 13 | 2 | 8 | 23 (3.4%) |
-| NeurIPS 2024 | 2,000 | 1,294 | 35 | 3 | 6 | 44 (3.4%) |
-| ICML 2024 | 1,131 | 686 | 18 | 0 | 7 | 25 (3.6%) |
-| CVPR 2024 | 1,417 | 742 | 28 | 4 | 9 | 41 (5.5%) |
-| IJCAI 2024 | 282 | 141 | 8 | 0 | 1 | 9 (6.4%) |
-| AAAI 2024 | 977 | 518 | 21 | 2 | 11 | 34 (6.6%) |
-| ACL 2024 | 631 | 469 | 27 | 3 | 11 | 41 (8.7%) |
-| EMNLP 2024 | 719 | 497 | 32 | 5 | 9 | 46 (9.3%) |
-| ECCV 2024 | 1,293 | 716 | 63 | 2 | 6 | 71 (9.9%) |
-| ACM MM 2024 | 243 | 151 | 13 | 2 | 5 | 20 (13.2%) |
+| ICLR 2026 | 2,097 | 1,294 | 34 | 1 | 12 | 47 (3.6%) |
+| ICML 2026 | 2,607 | 1,490 | 58 | 1 | 20 | 79 (5.3%) |
+| ACL 2026 | 1,047 | 683 | 34 | 1 | 13 | 48 (7.0%) |
+| AAAI 2026 | 1,570 | 441 | 25 | 1 | 11 | 37 (8.4%) |
+| CVPR 2026 | 1,933 | 897 | 71 | 2 | 9 | 82 (9.1%) |
+| ECCV 2026 | 1,235 | 506 | 46 | 1 | 7 | 54 (10.7%) |
+| IJCAI 2026 | 187 | 96 | 5 | 0 | 6 | 11 (11.5%) |
+| NeurIPS 2025 | 2,350 | 1,409 | 37 | 1 | 14 | 52 (3.7%) |
+| ICML 2025 | 1,321 | 784 | 21 | 1 | 7 | 29 (3.7%) |
+| ICLR 2025 | 1,626 | 1,020 | 23 | 5 | 12 | 40 (3.9%) |
+| ACL 2025 | 947 | 613 | 35 | 4 | 6 | 45 (7.3%) |
+| CVPR 2025 | 1,395 | 655 | 38 | 6 | 6 | 50 (7.6%) |
+| ICCV 2025 | 1,198 | 595 | 38 | 1 | 9 | 48 (8.1%) |
+| ACM MM 2025 | 293 | 153 | 12 | 0 | 3 | 15 (9.8%) |
+| EMNLP 2025 | 926 | 607 | 50 | 4 | 8 | 62 (10.2%) |
+| AAAI 2025 | 1,205 | 480 | 36 | 5 | 9 | 50 (10.4%) |
+| IJCAI 2025 | 299 | 144 | 13 | 1 | 4 | 18 (12.5%) |
+| ICML 2024 | 1,131 | 685 | 15 | 0 | 7 | 22 (3.2%) |
+| NeurIPS 2024 | 2,001 | 1,293 | 34 | 3 | 6 | 43 (3.3%) |
+| ICLR 2024 | 1,071 | 679 | 13 | 2 | 9 | 24 (3.5%) |
+| CVPR 2024 | 1,418 | 741 | 27 | 5 | 9 | 41 (5.5%) |
+| IJCAI 2024 | 282 | 140 | 8 | 0 | 1 | 9 (6.4%) |
+| AAAI 2024 | 977 | 516 | 21 | 2 | 11 | 34 (6.6%) |
+| ACL 2024 | 631 | 468 | 27 | 3 | 11 | 41 (8.8%) |
+| EMNLP 2024 | 719 | 496 | 31 | 5 | 9 | 45 (9.1%) |
+| ECCV 2024 | 1,293 | 713 | 65 | 2 | 6 | 73 (10.2%) |
+| ACM MM 2024 | 243 | 152 | 13 | 2 | 5 | 20 (13.2%) |
 
 </details>
+<!-- stats:end -->
 
 ## 怎样算“没兑现”
 
@@ -112,7 +116,8 @@
 ## 如果你是论文作者
 
 - **已经上传了代码？** 什么都不用做。下一次每日检查（北京时间 10:17 左右）会发现，网站随之更新。
-- **代码在别的地方？** 比如在其他分支、Hugging Face，或者我们找错了仓库，请[告诉我们](https://github.com/Calvin1989/still-coming-soon/issues/new?template=wrong-entry.yml)，我们会修正。
+- **代码在其他分支？** 默认分支没有代码时，我们也会检查其他分支（`gh-pages` 这类网页分支除外），网站上会直接链接到有代码的分支。
+- **代码在别的地方？** 比如在 Hugging Face，或者我们找错了仓库，请[告诉我们](https://github.com/Calvin1989/still-coming-soon/issues/new?template=wrong-entry.yml)。更正记在 [`data/overrides.jsonl`](data/overrides.jsonl) 里，每天重新检查也不会被覆盖，网站上的条目会链接到你的 issue。
 
 网站不显示作者姓名。仓库为空可能有各种正当原因，我们关心的是整体情况，不是某一篇论文。
 
@@ -127,6 +132,14 @@
 | `data/links/<venue>.jsonl` | 每篇论文自己的仓库，以及给出链接的那句话 |
 | `data/snapshots/<venue>.jsonl` | 每个仓库最近一次的检查结果 |
 | `data/schedule.json` | 自动获取的会议日期 |
+| `data/overrides.jsonl` | 人工更正，每条对应一个 issue（格式见 [`pipeline/scs/overrides.py`](pipeline/scs/overrides.py)） |
+| `data/events/<venue>.jsonl` | 作者带来的每一次状态变化（有新提交、仓库出现或消失）及日期 |
+
+网站上还有每天更新的现成文件：
+
+- [`papers.csv`](https://calvin1989.github.io/still-coming-soon/data/papers.csv)：全部论文，一篇一行，带状态和仓库。旁边是各会议的 JSON（`data/<venue>.json`）。
+- [最近变化](https://calvin1989.github.io/still-coming-soon/zh/changes.html)，也可以订阅 [RSS](https://calvin1989.github.io/still-coming-soon/feed.xml)。
+- 每个会议一个 [shields.io](https://shields.io/badges/endpoint-badge) 徽章：`https://img.shields.io/endpoint?url=https://calvin1989.github.io/still-coming-soon/badge/iclr2025.json`
 
 ## 工作原理
 
@@ -153,12 +166,14 @@ flowchart LR
 
 ```bash
 cd pipeline
-python -m scs papers   --venue iclr2025   # arXiv API → data/papers/
+python -m scs harvest  --out ../harvest.jsonl                       # arXiv OAI-PMH，最近更新的 cs 记录
+python -m scs papers   --venue iclr2025 --harvest ../harvest.jsonl  # → data/papers/
 python -m scs fulltext --venue iclr2025   # arXiv HTML → data/fulltext/（每篇间隔 3 秒）
 python -m scs links    --venue iclr2025   # → data/links/
 python -m scs probe    --venue iclr2025   # git clone → data/snapshots/
 python -m scs build    --venue iclr2025   # → data/site/
 python -m scs render                      # → public/
+python -m scs readme                      # 更新两个 README 里的统计数字
 ```
 
 每一步只读上一步的文件，可以单独重跑。测试不需要联网：`pip install pytest ruff && ruff check . && pytest`。

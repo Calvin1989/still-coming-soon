@@ -231,6 +231,9 @@ a.cell:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
 .what .repo.none { font-family: var(--sans); }
 .entry summary:hover .title, .what a.title:hover { text-decoration: underline; text-decoration-color: var(--cell); }
 .what a.repo:hover { color: var(--link); }
+/* 人工更正过的条目 */
+.what .fix { display: block; margin-top: 2px; font: 400 12px/1.4 var(--sans); color: var(--muted); }
+.what .fix a { color: inherit; }
 
 /* 右边的展开箭头 */
 .chev {
@@ -318,3 +321,13 @@ mark { background: linear-gradient(transparent 12%, var(--marker) 12%, var(--mar
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
 }
+
+/* 最近变化页 */
+.day { margin: 36px 0 0; padding: 0 0 10px; border-bottom: 1px solid var(--ink); font: 600 15px/1.4 var(--sans); }
+.changes { list-style: none; margin: 0; padding: 0; }
+.changes li {
+  display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: start;
+  padding: 12px 0; border-bottom: 1px solid var(--rule);
+}
+.changes .cell { margin-top: 7px; }
+.changes .repo a { color: inherit; }

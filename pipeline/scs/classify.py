@@ -16,7 +16,7 @@ def bytes_of(snapshot: RepoSnapshot, extensions: frozenset[str]) -> int:
 
 
 def classify(snapshot: RepoSnapshot, cfg: ClassifyConfig) -> Verdict:
-    if snapshot.error:
+    if snapshot.error or snapshot.pending:
         return Verdict(Status.UNKNOWN)
     if not snapshot.exists:
         return Verdict(Status.GONE)

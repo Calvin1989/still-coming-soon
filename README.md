@@ -21,69 +21,73 @@
 </p>
 
 <p align="center">
-  <a href="https://calvin1989.github.io/still-coming-soon/"><img src="docs/images/home.en.png" width="760" alt="The website's front page: a headline comparing ICLR 2026 (4.0%) with CVPR 2026 (9.5%), year tabs, and one square per paper for each conference, red where the repository still has no code"></a>
+  <a href="https://calvin1989.github.io/still-coming-soon/"><img src="docs/images/home.en.png" width="760" alt="The website's front page: a headline comparing two conferences, a year-by-year table, and one square per paper for each conference, red where the repository still has no code"></a>
 </p>
 
 ## What we found
 
-We found **30,507 accepted papers** on arXiv from 25 editions of NeurIPS, ICLR, ICML, CVPR, ICCV, ECCV, ACL, EMNLP, AAAI, IJCAI and ACM MM (2024–2026). **17,139** of them link a GitHub repository as their own.
+<!-- stats:start -->
+We found **32,002 accepted papers** on arXiv from 27 editions of NeurIPS, ICLR, ICML, CVPR, ICCV, ECCV, ACL, EMNLP, AAAI, IJCAI and ACM MM (2024–2026). **17,750** of them link a GitHub repository as their own.
 
-- **1,079 of those repositories still have no code.** They are empty, hold a few lines, or no longer exist. 703 of them have been waiting for more than a year.
-- **Waiting longer does not help.** Conferences held two years ago are at 6.0%, last year's at 6.4%, this year's at 6.5%. Code that is not there a few months after the conference rarely shows up later.
-- **Most of these papers never said “coming soon”.** Only 115 of the 1,079 say the code *will be* released. The rest print the link as the place where the code is.
-- **Conferences differ a lot.** NeurIPS, ICLR and ICML stay between 3% and 6%. ECCV, EMNLP, AAAI, IJCAI and ACM MM reach 9% to 13%.
+- **1,119 of those repositories still have no code.** They are empty, hold a few lines, or no longer exist. 748 of them have been waiting for more than a year.
+- **Waiting longer does not help.** Share not delivered by conference year: 6.0% for 2024, 6.3% for 2025, 6.6% for 2026. Code that is not there a few months after the conference rarely shows up later.
+- **Most of these papers never said “coming soon”.** Only 118 of the 1,119 say the code *will be* released. The rest print the link as the place where the code is.
+- **Conferences differ a lot.** NeurIPS, ICLR and ICML stay between 3% and 5%. AAAI, EMNLP, IJCAI, ECCV and ACM MM reach 10% to 13%.
 
-Share of papers whose own repository still has no code, as of 2026-11-08:
+Share of papers whose own repository still has no code, as of 2026-12-17 (updated daily):
 
 | | 2024 | 2025 | 2026 |
 |---|---:|---:|---:|
-| NeurIPS | 3.4% | 4.0% | from Mar 6 |
-| ICLR | 3.4% | 3.8% | 4.0% |
-| ICML | 3.6% | 3.6% | 5.7% |
-| CVPR | 5.5% | 7.5% | 9.5% |
-| ICCV | – | 8.2% | – |
-| ECCV | 9.9% | – | from Dec 7 |
-| ACL | 8.7% | 7.7% | 7.0% |
-| EMNLP | 9.3% | 10.3% | from Jan 22 |
-| AAAI | 6.6% | 10.6% | 9.2% |
-| IJCAI | 6.4% | 11.9% | from Nov 13 |
-| ACM MM | 13.2% | 10.5% | from Feb 8 |
-| **All** | **6.0%** | **6.4%** | **6.5%** |
+| NeurIPS | 3.3% | 3.7% | from Mar 6 |
+| ICLR | 3.5% | 3.9% | 3.6% |
+| ICML | 3.2% | 3.7% | 5.3% |
+| CVPR | 5.5% | 7.6% | 9.1% |
+| ICCV | – | 8.1% | – |
+| ECCV | 10.2% | – | 10.7% |
+| ACL | 8.8% | 7.3% | 7.0% |
+| EMNLP | 9.1% | 10.2% | from Jan 22 |
+| AAAI | 6.6% | 10.4% | 8.4% |
+| IJCAI | 6.4% | 12.5% | 11.5% |
+| ACM MM | 13.2% | 9.8% | from Feb 8 |
+| **All** | **6.0%** | **6.3%** | **6.6%** |
 
 Conferences appear on the site 90 days after they open, so authors have time to tidy up. The [website](https://calvin1989.github.io/still-coming-soon/) has the live numbers and every paper behind them.
 
 <details>
-<summary>All 25 conferences in detail</summary>
+<summary>All 27 conferences in detail</summary>
 
 | Conference | Accepted papers on arXiv | With their own repository | Empty | A few lines | Gone | Not delivered |
 |---|---:|---:|---:|---:|---:|---:|
-| ICLR 2026 | 2,085 | 1,290 | 39 | 1 | 12 | 52 (4.0%) |
-| ICML 2026 | 2,577 | 1,468 | 63 | 2 | 19 | 84 (5.7%) |
-| ACL 2026 | 1,045 | 683 | 35 | 1 | 12 | 48 (7.0%) |
-| AAAI 2026 | 1,563 | 444 | 28 | 1 | 12 | 41 (9.2%) |
-| CVPR 2026 | 1,926 | 893 | 73 | 3 | 9 | 85 (9.5%) |
-| ICML 2025 | 1,319 | 784 | 20 | 1 | 7 | 28 (3.6%) |
-| ICLR 2025 | 1,626 | 1,022 | 23 | 5 | 11 | 39 (3.8%) |
-| NeurIPS 2025 | 2,345 | 1,410 | 39 | 1 | 16 | 56 (4.0%) |
-| CVPR 2025 | 1,393 | 655 | 37 | 6 | 6 | 49 (7.5%) |
-| ACL 2025 | 946 | 613 | 38 | 3 | 6 | 47 (7.7%) |
-| ICCV 2025 | 1,198 | 597 | 39 | 1 | 9 | 49 (8.2%) |
-| EMNLP 2025 | 926 | 610 | 50 | 4 | 9 | 63 (10.3%) |
-| ACM MM 2025 | 292 | 153 | 13 | 0 | 3 | 16 (10.5%) |
-| AAAI 2025 | 1,205 | 481 | 36 | 6 | 9 | 51 (10.6%) |
-| IJCAI 2025 | 297 | 143 | 12 | 1 | 4 | 17 (11.9%) |
-| ICLR 2024 | 1,071 | 679 | 13 | 2 | 8 | 23 (3.4%) |
-| NeurIPS 2024 | 2,000 | 1,294 | 35 | 3 | 6 | 44 (3.4%) |
-| ICML 2024 | 1,131 | 686 | 18 | 0 | 7 | 25 (3.6%) |
-| CVPR 2024 | 1,417 | 742 | 28 | 4 | 9 | 41 (5.5%) |
-| IJCAI 2024 | 282 | 141 | 8 | 0 | 1 | 9 (6.4%) |
-| AAAI 2024 | 977 | 518 | 21 | 2 | 11 | 34 (6.6%) |
-| ACL 2024 | 631 | 469 | 27 | 3 | 11 | 41 (8.7%) |
-| EMNLP 2024 | 719 | 497 | 32 | 5 | 9 | 46 (9.3%) |
-| ECCV 2024 | 1,293 | 716 | 63 | 2 | 6 | 71 (9.9%) |
-| ACM MM 2024 | 243 | 151 | 13 | 2 | 5 | 20 (13.2%) |
+| ICLR 2026 | 2,097 | 1,294 | 34 | 1 | 12 | 47 (3.6%) |
+| ICML 2026 | 2,607 | 1,490 | 58 | 1 | 20 | 79 (5.3%) |
+| ACL 2026 | 1,047 | 683 | 34 | 1 | 13 | 48 (7.0%) |
+| AAAI 2026 | 1,570 | 441 | 25 | 1 | 11 | 37 (8.4%) |
+| CVPR 2026 | 1,933 | 897 | 71 | 2 | 9 | 82 (9.1%) |
+| ECCV 2026 | 1,235 | 506 | 46 | 1 | 7 | 54 (10.7%) |
+| IJCAI 2026 | 187 | 96 | 5 | 0 | 6 | 11 (11.5%) |
+| NeurIPS 2025 | 2,350 | 1,409 | 37 | 1 | 14 | 52 (3.7%) |
+| ICML 2025 | 1,321 | 784 | 21 | 1 | 7 | 29 (3.7%) |
+| ICLR 2025 | 1,626 | 1,020 | 23 | 5 | 12 | 40 (3.9%) |
+| ACL 2025 | 947 | 613 | 35 | 4 | 6 | 45 (7.3%) |
+| CVPR 2025 | 1,395 | 655 | 38 | 6 | 6 | 50 (7.6%) |
+| ICCV 2025 | 1,198 | 595 | 38 | 1 | 9 | 48 (8.1%) |
+| ACM MM 2025 | 293 | 153 | 12 | 0 | 3 | 15 (9.8%) |
+| EMNLP 2025 | 926 | 607 | 50 | 4 | 8 | 62 (10.2%) |
+| AAAI 2025 | 1,205 | 480 | 36 | 5 | 9 | 50 (10.4%) |
+| IJCAI 2025 | 299 | 144 | 13 | 1 | 4 | 18 (12.5%) |
+| ICML 2024 | 1,131 | 685 | 15 | 0 | 7 | 22 (3.2%) |
+| NeurIPS 2024 | 2,001 | 1,293 | 34 | 3 | 6 | 43 (3.3%) |
+| ICLR 2024 | 1,071 | 679 | 13 | 2 | 9 | 24 (3.5%) |
+| CVPR 2024 | 1,418 | 741 | 27 | 5 | 9 | 41 (5.5%) |
+| IJCAI 2024 | 282 | 140 | 8 | 0 | 1 | 9 (6.4%) |
+| AAAI 2024 | 977 | 516 | 21 | 2 | 11 | 34 (6.6%) |
+| ACL 2024 | 631 | 468 | 27 | 3 | 11 | 41 (8.8%) |
+| EMNLP 2024 | 719 | 496 | 31 | 5 | 9 | 45 (9.1%) |
+| ECCV 2024 | 1,293 | 713 | 65 | 2 | 6 | 73 (10.2%) |
+| ACM MM 2024 | 243 | 152 | 13 | 2 | 5 | 20 (13.2%) |
 
 </details>
+<!-- stats:end -->
 
 ## What counts as “not delivered”
 
@@ -112,7 +116,8 @@ All thresholds are in [`pipeline/config.toml`](pipeline/config.toml). The full r
 ## Are you an author?
 
 - **Pushed your code?** You don't need to do anything. The next daily check (02:17 UTC) picks it up and the site updates.
-- **Your code is somewhere else?** If it is on another branch, on Hugging Face, or in a different repository than the one we found, please [tell us](https://github.com/Calvin1989/still-coming-soon/issues/new?template=wrong-entry.yml) and we will fix the entry.
+- **Your code is on another branch?** When the default branch has no code, we check the other branches too (except website branches such as `gh-pages`), and the site links to the branch with the code.
+- **Your code is somewhere else?** If it is on Hugging Face or in a different repository than the one we found, please [tell us](https://github.com/Calvin1989/still-coming-soon/issues/new?template=wrong-entry.yml). The fix goes into [`data/overrides.jsonl`](data/overrides.jsonl), so it survives the daily re-check, and the entry links to your issue.
 
 The site shows no author names. A repository can be empty for good reasons; the point is the overall picture, not any single paper.
 
@@ -127,6 +132,14 @@ Everything is in [`data/`](data/) as JSON Lines and committed daily, so the git 
 | `data/links/<venue>.jsonl` | The repository each paper calls its own, with the sentence it appears in |
 | `data/snapshots/<venue>.jsonl` | The result of the latest check of each repository |
 | `data/schedule.json` | Conference dates picked up automatically |
+| `data/overrides.jsonl` | Corrections by hand, each linked to an issue (format in [`pipeline/scs/overrides.py`](pipeline/scs/overrides.py)) |
+| `data/events/<venue>.jsonl` | Every status change the authors caused (new commits, a repository appearing or disappearing), with its date |
+
+The website also publishes ready-to-use files, rebuilt every day:
+
+- [`papers.csv`](https://calvin1989.github.io/still-coming-soon/data/papers.csv): every paper, one row each, with its status and repository. One JSON file per conference sits next to it (`data/<venue>.json`).
+- [Recent changes](https://calvin1989.github.io/still-coming-soon/changes.html), also as an [RSS feed](https://calvin1989.github.io/still-coming-soon/feed.xml).
+- A badge per conference for [shields.io](https://shields.io/badges/endpoint-badge): `https://img.shields.io/endpoint?url=https://calvin1989.github.io/still-coming-soon/badge/iclr2025.json`
 
 ## How it works
 
@@ -153,12 +166,14 @@ Python 3.11+ (standard library only) and `git`.
 
 ```bash
 cd pipeline
-python -m scs papers   --venue iclr2025   # arXiv API → data/papers/
+python -m scs harvest  --out ../harvest.jsonl                       # arXiv OAI-PMH, recent cs records
+python -m scs papers   --venue iclr2025 --harvest ../harvest.jsonl  # → data/papers/
 python -m scs fulltext --venue iclr2025   # arXiv HTML → data/fulltext/ (3 s per paper)
 python -m scs links    --venue iclr2025   # → data/links/
 python -m scs probe    --venue iclr2025   # git clone → data/snapshots/
 python -m scs build    --venue iclr2025   # → data/site/
 python -m scs render                      # → public/
+python -m scs readme                      # numbers in README.md and README.zh-CN.md
 ```
 
 Each step reads the files of the previous one and can be re-run on its own. Tests need no network: `pip install pytest ruff && ruff check . && pytest`.

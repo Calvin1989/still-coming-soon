@@ -8,6 +8,7 @@ python -m scs links    --venue iclr2025
 python -m scs probe    --venue iclr2025 [--limit N]
 python -m scs build    --venue iclr2025
 python -m scs render
+python -m scs readme                                               更新 README 里的统计数字
 python -m scs venues   [--when held|due] [--with-data] [--json]   给 GitHub Actions 用
 """
 
@@ -18,13 +19,16 @@ import json
 import re
 import time
 from collections import Counter
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-from scs import config, harvest, schedule, store
-from scs.build import build_venue
+from scs import config, events, harvest, overrides, readme, schedule, store
+from scs.build import build_venue, code_dir
+from scs.classify import bytes_of, classify
 from scs.links import fallback_repos, resolve
-from scs.probe import probe_many
+from scs.models import RepoSnapshot, Status
+from scs.probe import canary_ok, due_today, merge_snapshot, outage_reason, probe_many
 from scs.render import render_site
 from scs.render_index import Upcoming
 from scs.sources import arxiv_html, ccfddl, oai
@@ -106,33 +110,93 @@ def _save_fulltexts(venue: str, merged: dict, new: list, known: set[str]) -> Non
 def cmd_links(args: argparse.Namespace, cfg: config.Config) -> None:
     papers = store.load_papers(args.venue)
     fulltexts = store.load_fulltexts(args.venue)
-    links = [link for p in papers if (link := resolve(p, fulltexts.get(p.paper_id)))]
-    store.write_jsonl(store.path_for("links", args.venue), links)
+    links = [link for p in papers if (link := resolve(p, fulltexts.get(p.paper_id), cfg.tools))]
+    # 人工更正：换成作者指出的仓库，去掉不是论文自己的仓库（见 scs.overrides）
+    links = overrides.apply_to_links(
+        [p.paper_id for p in papers], links, overrides.load(store.OVERRIDES)
+    )
+    store.save_links(args.venue, links)
     where = Counter(link.where for link in links)
     print(f"links: {len(papers)} 篇论文中 {len(links)} 篇有自己的仓库链接，位置 {dict(where)}")
 
 
 def cmd_probe(args: argparse.Namespace, cfg: config.Config) -> None:
+    """检查仓库，和上次的结果合并后保存。
+
+    已开源的仓库每 released_every_days 天查一次，其余每天查。看起来像 GitHub 故障时
+    （哨兵仓库查不到，或大批仓库同时"不存在"/出错）直接退出，不保存：网站继续显示上次的数据。
+    """
     links = store.load_links(args.venue)
-    repos = list(dict.fromkeys(link.repo for link in links))[: args.limit]
-    snapshots = probe_many(repos, cfg.probe)
-    # 不存在的仓库：再试同一篇论文里的其他写法（见 links.fallback_repos）
-    gone = {s.repo.lower() for s in snapshots if s.gone}
-    checked = {s.repo.lower() for s in snapshots}
-    extra = [
-        r
-        for link in links
-        if link.repo.lower() in gone
-        for r in fallback_repos(link)
-        if r.lower() not in checked
-    ]
-    snapshots += probe_many(list(dict.fromkeys(extra)), cfg.probe)
-    store.save_snapshots(args.venue, snapshots)
-    errors = sum(1 for s in snapshots if s.error)
-    print(
-        f"probe: 检查了 {len(snapshots)} 个仓库（其中 {len(set(extra))} 个是备选写法），"
-        f"{errors} 个检查失败"
+    old = {s.repo.lower(): s for s in store.load_snapshots(args.venue)}
+    today = date.today()
+
+    def score(snap: RepoSnapshot) -> int:
+        """默认分支没有达到"已开源"的代码量时，返回 0，让 probe 去看其他分支。"""
+        code = bytes_of(snap, cfg.classify.code_extensions)
+        return code if code >= cfg.classify.min_code_bytes else 0
+
+    # 论文链接指向仓库里某个目录时，单独统计这个目录（见 build.code_dir）
+    dirs: dict[str, tuple[str, ...]] = {}
+    for link in links:
+        if path := code_dir(link):
+            dirs[link.repo.lower()] = (*dirs.get(link.repo.lower(), ()), path)
+
+    def settled(repo: str) -> bool:
+        snap = old.get(repo.lower())
+        return (
+            snap is not None
+            and snap.misses == 0
+            and set(dirs.get(repo.lower(), ())) <= set(snap.dirs)  # 新的目录还没查过
+            and classify(snap, cfg.classify).status == Status.RELEASED
+        )
+
+    primary = list(dict.fromkeys(link.repo for link in links))[: args.limit]
+    due = [r for r in primary if due_today(r, settled(r), today, cfg.probe.released_every_days)]
+    if not canary_ok(cfg.probe.canary_repo, cfg.probe):
+        raise SystemExit(f"probe: 连 {cfg.probe.canary_repo} 都查不到，GitHub 或网络有问题，不保存")
+    fresh = probe_many(due, cfg.probe, score, dirs)
+    if reason := outage_reason(old, fresh, cfg.probe):
+        raise SystemExit(f"probe: {reason}，像是 GitHub 出了问题，这次不保存")
+    merged = {r.lower(): old[r.lower()] for r in primary if r.lower() in old}
+    merged.update({s.repo.lower(): merge_snapshot(old.get(s.repo.lower()), s) for s in fresh})
+
+    # 主链接查不到或没有代码：再试同一篇论文里的其他写法（见 links.fallback_repos）
+    extra = list(
+        dict.fromkeys(
+            r
+            for link in links
+            if (snap := merged.get(link.repo.lower())) is not None
+            and classify(snap, cfg.classify).status != Status.RELEASED
+            for r in fallback_repos(link)
+            if r.lower() not in merged
+        )
     )
+    for s in probe_many(extra, cfg.probe, score):
+        merged[s.repo.lower()] = merge_snapshot(old.get(s.repo.lower()), s)
+
+    snapshots = [_slim(s, cfg) for s in merged.values()]
+    store.save_snapshots(args.venue, snapshots)
+    happened = events.changes(old, snapshots, cfg.classify, today)
+    events.append(store.path_for("events", args.venue), happened)
+    status = Counter(classify(s, cfg.classify).status.value for s in snapshots)
+    print(
+        f"probe: 共 {len(snapshots)} 个仓库，今天检查了 {len(due)} 个主链接和 {len(extra)} 个"
+        f"备选写法；{sum(1 for s in fresh if s.error)} 个出错（沿用上次结果），"
+        f"{sum(1 for s in snapshots if s.pending)} 个第一次查不到（明天再确认），"
+        f"{sum(1 for s in snapshots if s.branch)} 个代码在非默认分支；状态 {dict(status)}；"
+        f"状态变化 {len(happened)} 个"
+    )
+
+
+def _slim(snap: RepoSnapshot, cfg: config.Config) -> RepoSnapshot:
+    """已开源的仓库不保存 README：只有没兑现的仓库要从 README 里找"即将开源"的原话。
+
+    README 占快照文件的七成，已开源仓库的 README 每次改动还会出现在每天的提交里。
+    发布清单（tasks）是检查时从完整 README 里提取的，单独保存，不受影响。
+    """
+    if snap.readme and classify(snap, cfg.classify).status == Status.RELEASED:
+        return replace(snap, readme="")
+    return snap
 
 
 def cmd_build(args: argparse.Namespace, cfg: config.Config) -> None:
@@ -145,6 +209,11 @@ def cmd_build(args: argparse.Namespace, cfg: config.Config) -> None:
         cfg.classify,
         date.today(),
         store.load_fulltexts(venue.key),
+        overrides.load(store.OVERRIDES),
+        cfg.repo_url,
+    )
+    site["events"] = events.for_site(
+        events.load(store.path_for("events", venue.key)), site["rows"], date.today()
     )
     out = store.DATA_DIR / "site" / f"{venue.key}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -154,6 +223,8 @@ def cmd_build(args: argparse.Namespace, cfg: config.Config) -> None:
         f"       写了'将会发布'的 {sum(site['counts_future'].values())} 个：{site['counts_future']}"
     )
     print(f"       没有仓库但有承诺：{site['no_repo_counts']}")
+    if site["corrections"]:
+        print(f"       人工更正 {site['corrections']} 条")
 
 
 def cmd_schedule(args: argparse.Namespace, cfg: config.Config) -> None:
@@ -184,28 +255,52 @@ def cmd_venues(args: argparse.Namespace, cfg: config.Config) -> None:
     print(json.dumps(keys) if args.json else " ".join(keys))
 
 
-def cmd_render(args: argparse.Namespace, cfg: config.Config) -> None:
-    """渲染已到展示时间、且已生成数据的会议（按 config.toml 里的顺序）。"""
+def _due_sites(cfg: config.Config) -> tuple[list[dict], list[Upcoming]]:
+    """已到展示时间、且已生成数据的会议（按 config.toml 里的顺序），以及还没上线的会议。"""
+    today = date.today()
     sites = []
-    for key in cfg.due_venues(date.today()):
+    for key in cfg.due_venues(today):
         site_file = store.DATA_DIR / "site" / f"{key}.json"
         if site_file.exists():
             sites.append(json.loads(site_file.read_text(encoding="utf-8")))
-    promise = re.compile("|".join(p.pattern for p in cfg.classify.promise_phrases), re.IGNORECASE)
-    today = date.today()
     upcoming = [
         Upcoming(v.key, v.name, v.year, v.shown_from(cfg.wait_days).isoformat())
         for v in cfg.venues.values()
         if not v.due(today, cfg.wait_days)
     ]
-    pages = render_site(sites, args.out, cfg.repo_url, promise, upcoming, cfg.wait_days)
+    return sites, upcoming
+
+
+def cmd_render(args: argparse.Namespace, cfg: config.Config) -> None:
+    """渲染已到展示时间、且已生成数据的会议（按 config.toml 里的顺序）。"""
+    sites, upcoming = _due_sites(cfg)
+    promise = re.compile("|".join(p.pattern for p in cfg.classify.promise_phrases), re.IGNORECASE)
+    pages = render_site(
+        sites, args.out, cfg.repo_url, promise, upcoming, cfg.wait_days, cfg.site_url
+    )
     print(f"render: {len(sites)} 个会议，生成了 {len(pages)} 个页面，输出到 {args.out}")
+
+
+def cmd_readme(args: argparse.Namespace, cfg: config.Config) -> None:
+    """用和网站相同的数据，重新生成两个 README 里的统计数字（stats 标记之间的部分）。"""
+    sites, upcoming = _due_sites(cfg)
+    if not sites:
+        print("readme: 还没有会议数据，不改 README")
+        return
+    root = store.DATA_DIR.parent
+    for lang, name in (("en", "README.md"), ("zh", "README.zh-CN.md")):
+        path = root / name
+        text = path.read_text(encoding="utf-8")
+        new = readme.block(sites, upcoming, readme.SERIES_ORDER, date.today(), lang)
+        path.write_text(readme.replace_block(text, new), encoding="utf-8", newline="\n")
+    print(f"readme: 更新了 {len(sites)} 个会议的数字")
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="scs")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("schedule")
+    sub.add_parser("readme")
     p = sub.add_parser("harvest")
     p.add_argument("--out", type=Path, required=True, help="粗筛后的记录（JSON Lines）")
     p.add_argument(
@@ -241,5 +336,6 @@ def main(argv: list[str] | None = None) -> None:
         "render": cmd_render,
         "venues": cmd_venues,
         "schedule": cmd_schedule,
+        "readme": cmd_readme,
     }
     commands[args.command](args, cfg)

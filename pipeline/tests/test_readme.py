@@ -55,7 +55,8 @@ def test_block_has_rates_upcoming_dates_and_details():
     assert "| ICLR | 10.0% |" in zh and "| CVPR | 10.0% |" in zh
     assert "**10.0%**" in zh  # 合计
     assert "7 月 25 日上线" not in zh  # 2026 年还没有任何数据，不列这一年
-    assert "| ICLR 2025 | 40 | 20 | 1 | 0 | 1 | 2 (10.0%) |" in zh
+    assert "| ICLR 2025 | – | 40 | – | 20 | 1 | 0 | 1 | 2 (10.0%) |" in zh
+    assert "约占" not in zh  # 没有官方录用数时不写覆盖率
     assert zh.startswith(readme.START) and zh.endswith(readme.END)
 
 
@@ -69,3 +70,64 @@ def test_replace_block_only_touches_the_marked_part():
 def test_missing_markers_are_an_error():
     with pytest.raises(ValueError):
         readme.replace_block("no markers here", "x")
+
+
+# ---------- 置信区间、跨年比较、阈值敏感性 ----------
+
+
+def test_wilson_interval():
+    lo, hi = readme.wilson(47, 1295)  # ICLR 2026
+    assert round(100 * lo, 1) == 2.7 and round(100 * hi, 1) == 4.8
+    assert readme.wilson(0, 0) == (0.0, 0.0)
+    assert readme.wilson(0, 50)[0] == 0.0
+
+
+def edition(venue, name, year, bad, total):
+    rows = [row("empty")] * bad + [row("released")] * (total - bad)
+    return site(venue, name, f"{year}-05-01", rows)
+
+
+def test_over_time_compares_editions_of_the_same_conference():
+    sites = [
+        edition("iclr2024", "ICLR 2024", 2024, 3, 100),
+        edition("iclr2026", "ICLR 2026", 2026, 4, 100),
+        edition("cvpr2024", "CVPR 2024", 2024, 1, 400),
+        edition("cvpr2026", "CVPR 2026", 2026, 40, 400),  # 差别明显
+        edition("iccv2025", "ICCV 2025", 2025, 5, 100),  # 只有一届，不参加比较
+    ]
+    ot = readme.over_time(readme.facts(sites, readme.SERIES_ORDER))
+    assert (ot["series"], ot["lower"], ot["clear"]) == (2, 2, 1)
+    assert ot["example"][0]["series"] == "cvpr"  # 论文最多的会议做例子
+
+
+def test_block_says_so_when_differences_are_within_error():
+    sites = [
+        edition("iclr2024", "ICLR 2024", 2024, 3, 100),
+        edition("iclr2026", "ICLR 2026", 2026, 4, 100),
+    ]
+    zh = readme.block(sites, [], readme.SERIES_ORDER, date(2026, 12, 17), "zh", (6, 1))
+    assert "时间久了，比例也只降一点" in zh and "误差范围内" in zh
+    assert "人工更正 6 条" in zh and "其中 1 条来自" in zh
+    assert "| 95% 区间 |" in zh
+
+
+def test_threshold_block():
+    s = edition("iclr2025", "ICLR 2025", 2025, 2, 100)
+    s["undelivered_at"] = {"1000": 1, "5000": 2, "20000": 5}
+    zh = readme.threshold_block([s], "zh")
+    assert "| 2025 | 1.0% | 2.0% | 5.0% |" in zh and "5 KB（采用）" in zh
+    text = f"a\n{readme.T_START}\nOLD-TABLE\n{readme.T_END}\nb\n{readme.START}\nx\n{readme.END}\n"
+    out = readme.replace_block(text, zh)
+    assert "OLD-TABLE" not in out and f"{readme.START}\nx\n{readme.END}" in out
+
+
+def test_coverage_uses_official_counts_and_names_lowest_conferences():
+    cov = {
+        "iclr2025": {"accepted": 100, "source": "https://a"},
+        "cvpr2025": {"accepted": 40, "source": "https://b"},
+    }
+    zh = readme.block(SITES, [], readme.SERIES_ORDER, date(2026, 12, 17), "zh", (0, 0), cov)
+    # ICLR 40/100，CVPR 20/40：合计 60/140 = 43%，各会议 40%–50%
+    assert "约占 43%（各会议 40%–50%" in zh
+    assert "| ICLR 2025 | [100](https://a) | 40 | 40.0% |" in zh
+    assert "覆盖率最低的 ICLR、CVPR 受" in zh

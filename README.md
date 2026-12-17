@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Papers say “code will be released.” We check whether it was.</b><br>
-  Every accepted paper at 11 major AI conferences that links its own GitHub repository, checked again every day.
+  Accepted papers from 11 major AI conferences that are on arXiv and link their own GitHub repository. Repositories without code are checked every day, the rest every week.
 </p>
 
 <p align="center">
@@ -29,8 +29,10 @@
 <!-- stats:start -->
 We found **32,002 accepted papers** on arXiv from 27 editions of NeurIPS, ICLR, ICML, CVPR, ICCV, ECCV, ACL, EMNLP, AAAI, IJCAI and ACM MM (2024–2026). **17,752** of them link a GitHub repository as their own.
 
+These are the accepted papers whose arXiv comment names the conference, about 44% of all accepted papers (21% to 67% by conference, see the details below). The papers we did not find may differ: authors who note the conference on arXiv may be more willing to release code, which would make the shares below too low. This matters most for ACM MM and IJCAI, where coverage is lowest.
+
 - **1,123 of those repositories still have no code.** They are empty, hold a few lines, or no longer exist. 751 of them have been waiting for more than a year.
-- **Waiting longer does not help.** Share not delivered by conference year: 6.0% for 2024, 6.3% for 2025, 6.6% for 2026. Code that is not there a few months after the conference rarely shows up later.
+- **Time helps only a little.** Comparing the earliest and the latest edition of the same conference, the earliest is lower at 8 of 10 conferences, all within the margin of error (the 95% intervals overlap): ICLR is at 3.5% in 2024, 3.9% in 2025, 3.6% in 2026. Code that is not there a few months after the conference is rarely added later. This compares different editions, not the same papers over time.
 - **Most of these papers never said “coming soon”.** Only 118 of the 1,123 say the code *will be* released. The rest print the link as the place where the code is.
 - **Conferences differ a lot.** NeurIPS, ICLR and ICML stay between 3% and 5%. AAAI, EMNLP, IJCAI, ECCV and ACM MM reach 10% to 13%.
 
@@ -56,37 +58,41 @@ Conferences appear on the site 90 days after they open, so authors have time to 
 <details>
 <summary>All 27 conferences in detail</summary>
 
-| Conference | Accepted papers on arXiv | With their own repository | Empty | A few lines | Gone | Not delivered |
-|---|---:|---:|---:|---:|---:|---:|
-| ICLR 2026 | 2,097 | 1,295 | 34 | 1 | 12 | 47 (3.6%) |
-| ICML 2026 | 2,607 | 1,490 | 58 | 1 | 20 | 79 (5.3%) |
-| ACL 2026 | 1,047 | 683 | 34 | 2 | 13 | 49 (7.2%) |
-| AAAI 2026 | 1,570 | 442 | 25 | 1 | 11 | 37 (8.4%) |
-| CVPR 2026 | 1,933 | 897 | 71 | 2 | 9 | 82 (9.1%) |
-| ECCV 2026 | 1,235 | 506 | 46 | 1 | 7 | 54 (10.7%) |
-| IJCAI 2026 | 187 | 96 | 5 | 0 | 6 | 11 (11.5%) |
-| NeurIPS 2025 | 2,350 | 1,409 | 37 | 1 | 14 | 52 (3.7%) |
-| ICML 2025 | 1,321 | 784 | 21 | 1 | 7 | 29 (3.7%) |
-| ICLR 2025 | 1,626 | 1,020 | 23 | 5 | 12 | 40 (3.9%) |
-| ACL 2025 | 947 | 613 | 35 | 4 | 6 | 45 (7.3%) |
-| CVPR 2025 | 1,395 | 655 | 38 | 6 | 6 | 50 (7.6%) |
-| ICCV 2025 | 1,198 | 595 | 38 | 1 | 9 | 48 (8.1%) |
-| ACM MM 2025 | 293 | 153 | 12 | 0 | 3 | 15 (9.8%) |
-| EMNLP 2025 | 926 | 607 | 50 | 4 | 8 | 62 (10.2%) |
-| AAAI 2025 | 1,205 | 480 | 36 | 5 | 9 | 50 (10.4%) |
-| IJCAI 2025 | 299 | 144 | 13 | 1 | 4 | 18 (12.5%) |
-| ICML 2024 | 1,131 | 685 | 15 | 0 | 7 | 22 (3.2%) |
-| NeurIPS 2024 | 2,001 | 1,293 | 35 | 3 | 6 | 44 (3.4%) |
-| ICLR 2024 | 1,071 | 679 | 13 | 2 | 9 | 24 (3.5%) |
-| CVPR 2024 | 1,418 | 741 | 27 | 6 | 9 | 42 (5.7%) |
-| IJCAI 2024 | 282 | 140 | 8 | 0 | 1 | 9 (6.4%) |
-| AAAI 2024 | 977 | 516 | 21 | 2 | 11 | 34 (6.6%) |
-| ACL 2024 | 631 | 468 | 27 | 3 | 11 | 41 (8.8%) |
-| EMNLP 2024 | 719 | 496 | 31 | 5 | 9 | 45 (9.1%) |
-| ECCV 2024 | 1,293 | 713 | 65 | 3 | 6 | 74 (10.4%) |
-| ACM MM 2024 | 243 | 152 | 13 | 2 | 5 | 20 (13.2%) |
+| Conference | Accepted (official) | Found on arXiv | Coverage | With their own repository | Empty | A few lines | Gone | Not delivered | 95% interval |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ICLR 2026 | [5,355](https://blog.iclr.cc/2026/03/31/a-retrospective-on-the) | 2,097 | 39.2% | 1,295 | 34 | 1 | 12 | 47 (3.6%) | 2.7–4.8% |
+| ICML 2026 | [6,352](https://aip.riken.jp/news/icml2026/) | 2,607 | 41.0% | 1,490 | 58 | 1 | 20 | 79 (5.3%) | 4.3–6.6% |
+| ACL 2026 | [2,296](https://aclanthology.org/2026.acl-short.0.pdf) | 1,047 | 45.6% | 683 | 34 | 2 | 13 | 49 (7.2%) | 5.5–9.4% |
+| AAAI 2026 | [4,167](https://aip.riken.jp/news/aaai26) | 1,570 | 37.7% | 442 | 25 | 1 | 11 | 37 (8.4%) | 6.1–11.3% |
+| CVPR 2026 | [4,089](https://cvpr.thecvf.com/Conferences/2026/News/Closing) | 1,933 | 47.3% | 897 | 71 | 2 | 9 | 82 (9.1%) | 7.4–11.2% |
+| ECCV 2026 | [2,883](https://ami.kaist.ac.kr/383fdae6-c854-80d9-b502-c3bc8667f84c) | 1,235 | 42.8% | 506 | 46 | 1 | 7 | 54 (10.7%) | 8.3–13.7% |
+| IJCAI 2026 | [713](https://www.bohrium.com/en/blog/ijcai-2026/) | 187 | 26.2% | 96 | 5 | 0 | 6 | 11 (11.5%) | 6.5–19.4% |
+| NeurIPS 2025 | [5,290](https://media.neurips.cc/Conferences/NeurIPS2025/press/NeurIPS2025-Fact_Sheet.pdf) | 2,350 | 44.4% | 1,409 | 37 | 1 | 14 | 52 (3.7%) | 2.8–4.8% |
+| ICML 2025 | [3,260](https://en.wikipedia.org/wiki/International_Conference_on_Machine_Learning) | 1,321 | 40.5% | 784 | 21 | 1 | 7 | 29 (3.7%) | 2.6–5.3% |
+| ICLR 2025 | [3,704](https://media.iclr.cc/Conferences/ICLR2025/ICLR2025_Fact_Sheet.pdf) | 1,626 | 43.9% | 1,020 | 23 | 5 | 12 | 40 (3.9%) | 2.9–5.3% |
+| ACL 2025 | [1,699](https://www.aclweb.org/adminwiki/index.php/2025Q3_Reports:_General_Chair) | 947 | 55.7% | 613 | 35 | 4 | 6 | 45 (7.3%) | 5.5–9.7% |
+| CVPR 2025 | [2,878](https://voxel51.com/blog/opening-remarks-from-cvpr-2025) | 1,395 | 48.5% | 655 | 38 | 6 | 6 | 50 (7.6%) | 5.8–9.9% |
+| ICCV 2025 | [2,698](https://myhuiban.com/conference/109?page=5) | 1,198 | 44.4% | 595 | 38 | 1 | 9 | 48 (8.1%) | 6.1–10.5% |
+| ACM MM 2025 | [1,250](https://dl.acm.org/doi/proceedings/10.1145/3746027) | 293 | 23.4% | 153 | 12 | 0 | 3 | 15 (9.8%) | 6.0–15.5% |
+| EMNLP 2025 | [1,809](https://aclanthology.org/2026.acl-long.2189.pdf) | 926 | 51.2% | 607 | 50 | 4 | 8 | 62 (10.2%) | 8.0–12.9% |
+| AAAI 2025 | [3,032](https://hub.baai.ac.cn/view/43878) | 1,205 | 39.7% | 480 | 36 | 5 | 9 | 50 (10.4%) | 8.0–13.5% |
+| IJCAI 2025 | [1,042](https://myhuiban.com/conference/405?lang=zh_cn) | 299 | 28.7% | 144 | 13 | 1 | 4 | 18 (12.5%) | 8.1–18.9% |
+| ICML 2024 | [2,609](https://ideas-ncbr.pl/en/?p=23518) | 1,131 | 43.3% | 685 | 15 | 0 | 7 | 22 (3.2%) | 2.1–4.8% |
+| NeurIPS 2024 | [4,037](https://media.neurips.cc/Conferences/NeurIPS2024/NeurIPS2024-Fact_Sheet.pdf) | 2,001 | 49.6% | 1,293 | 35 | 3 | 6 | 44 (3.4%) | 2.5–4.5% |
+| ICLR 2024 | [2,260](https://legacy.papercopilot.com/statistics/iclr-statistics/) | 1,071 | 47.4% | 679 | 13 | 2 | 9 | 24 (3.5%) | 2.4–5.2% |
+| CVPR 2024 | [2,719](https://www.computer.org/press-room/cvpr-ai-and-computer-vision-research) | 1,418 | 52.2% | 741 | 27 | 6 | 9 | 42 (5.7%) | 4.2–7.6% |
+| IJCAI 2024 | [791](https://news.sina.cn/ai/2024-08-10/detail-incieihv9479458.d.html) | 282 | 35.7% | 140 | 8 | 0 | 1 | 9 (6.4%) | 3.4–11.8% |
+| AAAI 2024 | [2,342](https://papercopilot.com/venue-overview/aaai-2024-venue-overview/) | 977 | 41.7% | 516 | 21 | 2 | 11 | 34 (6.6%) | 4.8–9.1% |
+| ACL 2024 | [940](https://papercopilot.com/venue-overview/acl-2024-venue-overview/) | 631 | 67.1% | 468 | 27 | 3 | 11 | 41 (8.8%) | 6.5–11.7% |
+| EMNLP 2024 | [1,271](https://www.aalto.fi/en/news/aalto-computer-scientists-in-emnlp-2024) | 719 | 56.6% | 496 | 31 | 5 | 9 | 45 (9.1%) | 6.8–11.9% |
+| ECCV 2024 | [2,395](https://legacy.papercopilot.com/statistics/eccv-statistics/) | 1,293 | 54.0% | 713 | 65 | 3 | 6 | 74 (10.4%) | 8.3–12.8% |
+| ACM MM 2024 | [1,150](https://ir.cwi.nl/pub/34576/34576.pdf) | 243 | 21.1% | 152 | 13 | 2 | 5 | 20 (13.2%) | 8.7–19.5% |
+
+"Accepted (official)" counts the main conference only (no Findings or workshops); each number links to its source. arXiv comments do not always tell the main conference from other tracks, so coverage is approximate. The 95% interval is a binomial (Wilson) interval. It covers random variation only, not the bias from looking at arXiv papers only or from errors in finding the links.
 
 </details>
+
+Corrections by hand: 6 (in [`data/overrides.jsonl`](data/overrides.jsonl)), 0 of them from issues opened by authors or readers.
 <!-- stats:end -->
 
 ## What counts as “not delivered”
@@ -97,9 +103,20 @@ Conferences appear on the site 90 days after they open, so authors have time to 
 |---|---|:---:|
 | Empty repository | Only a README, a license or images | ✔ |
 | A few lines of code | Some source files, under 5 KB in total | ✔ |
-| Repository gone | The repository does not exist or is private | ✔ |
+| Repository gone | The repository does not exist or is private (two checks in a row) | ✔ |
 | Data only | No source files, but ≥ 100 KB of data or model files | |
-| Code released | Source files add up to ≥ 5 KB | |
+| Code released | Source files add up to ≥ 5 KB (front-end libraries from project-page templates do not count) | |
+
+<!-- thresholds:start -->
+How the share not delivered changes with the code-size threshold (updated daily):
+
+| Conference year | 1 KB | 5 KB (used) | 20 KB |
+|---|---:|---:|---:|
+| 2024 | 5.7% | 6.0% | 8.4% |
+| 2025 | 6.0% | 6.3% | 8.7% |
+| 2026 | 6.5% | 6.6% | 8.4% |
+| **All** | **6.0%** | **6.3%** | **8.5%** |
+<!-- thresholds:end -->
 
 Papers with only an anonymous review link, or with a promise but no link, are listed on the site but not counted.
 
@@ -117,7 +134,7 @@ All thresholds are in [`pipeline/config.toml`](pipeline/config.toml). The full r
 
 - **Pushed your code?** You don't need to do anything. The next daily check (02:17 UTC) picks it up and the site updates.
 - **Your code is on another branch?** When the default branch has no code, we check the other branches too (except website branches such as `gh-pages`), and the site links to the branch with the code.
-- **Your code is somewhere else?** If it is on Hugging Face or in a different repository than the one we found, please [tell us](https://github.com/Calvin1989/still-coming-soon/issues/new?template=wrong-entry.yml). The fix goes into [`data/overrides.jsonl`](data/overrides.jsonl), so it survives the daily re-check, and the entry links to your issue.
+- **Your code is somewhere else?** If it is on Hugging Face or in a different repository than the one we found, use the **"Wrong? Tell us"** link on your paper's entry, which opens an issue with the paper filled in, or [open one here](https://github.com/Calvin1989/still-coming-soon/issues/new?template=wrong-entry.yml). The fix goes into [`data/overrides.jsonl`](data/overrides.jsonl), so it survives the daily re-check, and the entry links to your issue. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The site shows no author names. A repository can be empty for good reasons; the point is the overall picture, not any single paper.
 
@@ -132,7 +149,7 @@ Everything is in [`data/`](data/) as JSON Lines and committed daily, so the git 
 | `data/links/<venue>.jsonl` | The repository each paper calls its own, with the sentence it appears in |
 | `data/snapshots/<venue>.jsonl` | The result of the latest check of each repository |
 | `data/schedule.json` | Conference dates picked up automatically |
-| `data/overrides.jsonl` | Corrections by hand, each linked to an issue (format in [`pipeline/scs/overrides.py`](pipeline/scs/overrides.py)) |
+| `data/overrides.jsonl` | Corrections by hand, each with its reason and, when it came from an issue, the issue number (format in [`pipeline/scs/overrides.py`](pipeline/scs/overrides.py)) |
 | `data/events/<venue>.jsonl` | Every status change the authors caused (new commits, a repository appearing or disappearing), with its date |
 
 The website also publishes ready-to-use files, rebuilt every day:
@@ -145,9 +162,9 @@ The website also publishes ready-to-use files, rebuilt every day:
 
 ```mermaid
 flowchart LR
-  A["arXiv API<br/>accepted papers"] --> B["arXiv HTML<br/>full text"]
+  A["arXiv OAI-PMH<br/>accepted papers"] --> B["arXiv HTML<br/>full text"]
   B --> C["the paper's own<br/>GitHub link"]
-  C --> D["git shallow clone<br/>every day"]
+  C --> D["git shallow clone"]
   D --> E["status"]
   E --> F["website"]
 ```
@@ -155,7 +172,7 @@ flowchart LR
 1. **Papers** (monthly). Harvest the computer-science records updated on arXiv since the last run, through its OAI-PMH interface, and keep papers whose comment says they were accepted at the conference, for example `Accepted at ICLR 2025`. Workshop papers and papers “under review” are excluded.
 2. **Full text** (monthly). Read the arXiv HTML version. Its structure tells the abstract, footnotes and references apart.
 3. **The paper's own repository** (daily). Pick the link by where it appears and what its sentence says.
-4. **Check** (daily). Run `git clone --depth 1` without checkout and list the files in the latest commit. This uses no GitHub API quota.
+4. **Check**. Run `git clone --depth 1` without checkout and list the files in the latest commit. This uses no GitHub API quota. Repositories without code are checked every day; repositories with code every seven days, spread over the week. When the default branch has no code, other branches are checked too. A repository counts as gone only after two checks in a row cannot find it, and a run in which many repositories fail at once is treated as a GitHub outage: nothing is saved or deployed that day.
 5. **Website** (daily). Build static pages and deploy them to GitHub Pages.
 
 New conferences are added by themselves. Every day the pipeline reads conference dates from [ccfddl/ccf-deadlines](https://github.com/ccfddl/ccf-deadlines). When a new edition is announced, it copies last year's settings with the year changed.
@@ -207,6 +224,8 @@ Many authors clean up their code around the conference. Flagging a repository th
 </details>
 
 ## Citation
+
+GitHub's **Cite this repository** button uses [`CITATION.cff`](CITATION.cff). Or:
 
 ```bibtex
 @misc{stillcomingsoon2026,

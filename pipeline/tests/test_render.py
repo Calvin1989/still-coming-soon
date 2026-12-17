@@ -186,3 +186,33 @@ def test_released_entry_links_to_branch_when_code_is_not_on_default_branch():
     assert (
         repo_href({"repo": "a/b", "branch": "feat/x y"}) == "https://github.com/a/b/tree/feat/x%20y"
     )
+
+
+def test_report_link_prefills_the_issue_form():
+    from urllib.parse import parse_qs, urlparse
+
+    from scs.render_parts import report_url
+
+    row = {"title": "A & B: test", "url": "https://arxiv.org/abs/2501.1"}
+    url = report_url(row, "https://github.com/x/y", "ICLR 2025")
+    q = parse_qs(urlparse(url).query)
+    assert url.startswith("https://github.com/x/y/issues/new?")
+    assert q["template"] == ["wrong-entry.yml"]
+    assert q["paper"] == ["https://arxiv.org/abs/2501.1"]  # 表单里 id 为 paper 的字段
+    assert q["title"] == ["Wrong entry: A & B: test (ICLR 2025)"]
+
+
+def test_about_page_fills_in_coverage_numbers():
+    from scs.render import about_content, coverage_numbers
+
+    sites = [
+        {"venue": "a", "papers": 40},
+        {"venue": "b", "papers": 30},
+        {"venue": "c", "papers": 5},
+    ]
+    cov = {"a": {"accepted": 100}, "b": {"accepted": 50}}  # c 没有官方数字，不算
+    numbers = coverage_numbers(sites, cov)
+    assert numbers == {"coverage": "47", "coverage_low": "40", "coverage_high": "60"}
+    for lang in ("zh", "en"):
+        text = about_content(lang, numbers)
+        assert "{{" not in text and "47%" in text

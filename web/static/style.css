@@ -331,3 +331,4 @@ mark { background: linear-gradient(transparent 12%, var(--marker) 12%, var(--mar
 }
 .changes .cell { margin-top: 7px; }
 .changes .repo a { color: inherit; }
+.body .paper a.report { color: var(--muted); }

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from html import escape
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 # 方格图和列表里的顺序
 WAFFLE_ORDER = ("empty", "partial", "gone", "data_only", "unknown", "released")
@@ -256,7 +256,22 @@ def _sub(row: dict[str, Any], status: str, t: dict[str, Any]) -> str:
     return f'<span class="repo none">{escape(t["no_link_short"])}</span>'
 
 
-def entry(row: dict[str, Any], t: dict[str, Any], promise: re.Pattern[str]) -> str:
+def report_url(row: dict[str, Any], repo_url: str, venue_name: str = "") -> str:
+    """预先填好论文的"论文被误判"issue 链接（GitHub issue 表单支持用网址参数填字段）。"""
+    title = f"Wrong entry: {tidy_title(row['title'])}"
+    if venue_name:
+        title += f" ({venue_name})"
+    query = urlencode({"template": "wrong-entry.yml", "title": title, "paper": row["url"]})
+    return f"{repo_url}/issues/new?{query}"
+
+
+def entry(
+    row: dict[str, Any],
+    t: dict[str, Any],
+    promise: re.Pattern[str],
+    repo_url: str = "",
+    venue_name: str = "",
+) -> str:
     """一篇论文占一行；没兑现的可以点开，看论文原话和仓库里实际有什么。
 
     用 <details>，没有脚本也能展开。已开源的论文只有一行，标题和仓库都是链接。
@@ -280,6 +295,12 @@ def entry(row: dict[str, Any], t: dict[str, Any], promise: re.Pattern[str]) -> s
             f"{_checklist(row, t)}</li>"
         )
     days = escape(t["days_after"].format(d=row["promised_days"]))
+    report = (
+        f' · <a class="report" href="{escape(report_url(row, repo_url, venue_name))}">'
+        f"{escape(t['report_link'])}</a>"
+        if repo_url
+        else ""
+    )
     sentence = row.get("paper_sentence") or (
         row.get("evidence") if row["status"] == "no_link" else ""
     )
@@ -288,20 +309,26 @@ def entry(row: dict[str, Any], t: dict[str, Any], promise: re.Pattern[str]) -> s
         f'<span class="title">{escape(title)}</span>{_sub(row, status, t)}</span>'
         f'<span class="chev" aria-hidden="true"></span></summary>'
         f'<div class="body"><p class="paper"><a href="{escape(row["url"])}">'
-        f"{escape(t['paper_link'])}</a> · {days}</p>"
+        f"{escape(t['paper_link'])}</a> · {days}{report}</p>"
         f'<div class="evidence">{_said(sentence, t)}{_has(row, status, t, promise)}</div>'
         f"{_checklist(row, t)}</div></details></li>"
     )
 
 
-def entry_groups(rows: list[dict[str, Any]], t: dict[str, Any], promise: re.Pattern[str]) -> str:
+def entry_groups(
+    rows: list[dict[str, Any]],
+    t: dict[str, Any],
+    promise: re.Pattern[str],
+    repo_url: str = "",
+    venue_name: str = "",
+) -> str:
     """按状态分组，每组一个小标题（颜色和方格图一致）。"""
     out = []
     for status in LIST_ORDER:
         group = [r for r in rows if entry_status(r) == status]
         if not group:
             continue
-        items = "\n".join(entry(r, t, promise) for r in group)
+        items = "\n".join(entry(r, t, promise, repo_url, venue_name) for r in group)
         out.append(
             f'<section class="group" data-group="{status}"><h2 class="group-head">'
             f'<span class="cell {status}" aria-hidden="true"></span>'

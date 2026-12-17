@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this data or software, please cite it as below."
+type: dataset
+title: "Still Coming Soon: Checking Whether \"Code Will Be Released\" Comes True"
+abstract: >-
+  Daily checks of whether accepted papers at 11 major AI conferences (on arXiv)
+  that link their own GitHub repository actually released their code.
+authors:
+  - given-names: Calvin
+    alias: Calvin1989
+repository-code: "https://github.com/Calvin1989/still-coming-soon"
+url: "https://calvin1989.github.io/still-coming-soon/"
+license: MIT
+keywords:
+  - reproducibility
+  - open source
+  - machine learning
+  - code release

@@ -23,7 +23,7 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-from scs import config, events, harvest, overrides, readme, schedule, store
+from scs import audit, config, events, harvest, overrides, readme, schedule, store
 from scs.build import build_venue, code_dir
 from scs.classify import bytes_of, classify
 from scs.links import fallback_repos, resolve
@@ -276,7 +276,14 @@ def cmd_render(args: argparse.Namespace, cfg: config.Config) -> None:
     sites, upcoming = _due_sites(cfg)
     promise = re.compile("|".join(p.pattern for p in cfg.classify.promise_phrases), re.IGNORECASE)
     pages = render_site(
-        sites, args.out, cfg.repo_url, promise, upcoming, cfg.wait_days, cfg.site_url
+        sites,
+        args.out,
+        cfg.repo_url,
+        promise,
+        upcoming,
+        cfg.wait_days,
+        cfg.site_url,
+        store.load_coverage(),
     )
     print(f"render: {len(sites)} 个会议，生成了 {len(pages)} 个页面，输出到 {args.out}")
 
@@ -288,12 +295,37 @@ def cmd_readme(args: argparse.Namespace, cfg: config.Config) -> None:
         print("readme: 还没有会议数据，不改 README")
         return
     root = store.DATA_DIR.parent
+    fixes = overrides.load(store.OVERRIDES)
+    corrections = (len(fixes), sum(1 for o in fixes.values() if o.issue))
+    coverage = store.load_coverage()
     for lang, name in (("en", "README.md"), ("zh", "README.zh-CN.md")):
         path = root / name
         text = path.read_text(encoding="utf-8")
-        new = readme.block(sites, upcoming, readme.SERIES_ORDER, date.today(), lang)
-        path.write_text(readme.replace_block(text, new), encoding="utf-8", newline="\n")
+        new = readme.block(
+            sites, upcoming, readme.SERIES_ORDER, date.today(), lang, corrections, coverage
+        )
+        text = readme.replace_block(text, new)
+        text = readme.replace_block(
+            text, readme.threshold_block(sites, lang, cfg.classify.min_code_bytes)
+        )
+        path.write_text(text, encoding="utf-8", newline="\n")
     print(f"readme: 更新了 {len(sites)} 个会议的数字")
+
+
+def cmd_audit_sample(args: argparse.Namespace, cfg: config.Config) -> None:
+    """抽人工抽查的样本，写成 CSV。已经存在的文件不覆盖，免得冲掉标注。"""
+    if args.out.exists():
+        raise SystemExit(f"{args.out} 已存在；要重新抽样，先把它移走")
+    sites, _ = _due_sites(cfg)
+    papers = {s["venue"]: store.read_jsonl(store.path_for("papers", s["venue"])) for s in sites}
+    rows = audit.sample(sites, papers, args.random, args.flagged, args.seed)
+    audit.write_csv(args.out, rows)
+    print(f"audit-sample: 抽了 {len(rows)} 篇，写到 {args.out}")
+
+
+def cmd_audit_score(args: argparse.Namespace, cfg: config.Config) -> None:
+    """把标注好的 CSV 和程序结果对比，打印准确率。"""
+    print(audit.report(audit.score(audit.read_csv(args.file))))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -324,6 +356,13 @@ def main(argv: list[str] | None = None) -> None:
             p.add_argument("--limit", type=int, default=None, help="只处理前 N 个（调试用）")
         if name == "render":
             p.add_argument("--out", type=Path, default=store.DATA_DIR.parent / "public")
+    p = sub.add_parser("audit-sample")
+    p.add_argument("--out", type=Path, default=store.DATA_DIR / "audit" / "sample.csv")
+    p.add_argument("--random", type=int, default=120, help="从全部论文里随机抽多少篇")
+    p.add_argument("--flagged", type=int, default=80, help="从判为未兑现的论文里抽多少篇")
+    p.add_argument("--seed", type=int, default=20261217)
+    p = sub.add_parser("audit-score")
+    p.add_argument("--file", type=Path, default=store.DATA_DIR / "audit" / "sample.csv")
     args = parser.parse_args(argv)
     cfg = config.load()
     commands = {
@@ -337,5 +376,7 @@ def main(argv: list[str] | None = None) -> None:
         "venues": cmd_venues,
         "schedule": cmd_schedule,
         "readme": cmd_readme,
+        "audit-sample": cmd_audit_sample,
+        "audit-score": cmd_audit_score,
     }
     commands[args.command](args, cfg)

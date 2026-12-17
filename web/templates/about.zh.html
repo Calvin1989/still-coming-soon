@@ -9,14 +9,14 @@
 <p>只收录 arXiv 备注里写明被会议录用的论文（例如 "Accepted at ICLR 2025"），workshop 论文和"在审"的论文不收录。</p>
 
 <h2>仓库状态怎么判定</h2>
-<p>对仓库的默认分支做一次浅克隆，看最新一次提交里有哪些文件。</p>
+<p>对仓库做一次浅克隆，看最新一次提交里有哪些文件。默认分支没有代码时，也看其他分支（gh-pages 这类网页分支除外），取代码最多的那个，网站上会写明是哪个分支。论文链接指向某个仓库里的项目目录时（一个仓库放着同一团队的多个项目），只看那个目录。</p>
 <table>
   <tr><th>状态</th><th>规则</th></tr>
-  <tr><td>已开源</td><td>代码文件（.py、.ipynb、.cpp、.cu、.js 等）合计不少于 5 KB。</td></tr>
+  <tr><td>已开源</td><td>代码文件（.py、.ipynb、.cpp、.cu、.js 等）合计不少于 5 KB。项目主页模板里复制来的前端库（jquery、bulma 等）和压缩过的 .min.js 不算代码。</td></tr>
   <tr><td>只有少量代码</td><td>有代码文件，但合计不到 5 KB。</td></tr>
   <tr><td>只有数据</td><td>没有代码文件，但数据或模型文件（.json、.csv、.pt、.safetensors 等）不少于 100 KB。基准测试类论文常见。</td></tr>
   <tr><td>仓库为空</td><td>没有代码，也没有像样的数据，只有 README、许可证或图片。</td></tr>
-  <tr><td>仓库已失效</td><td>仓库不存在或被设为私有。</td></tr>
+  <tr><td>仓库已失效</td><td>仓库不存在或被设为私有。要连续两次检查都查不到才算，避免把 GitHub 的临时故障当成仓库失效。</td></tr>
   <tr><td>arXiv 版本里没有仓库</td><td>arXiv 版本写了代码将会发布，但没有给出仓库链接，或者只给了匿名评审用的链接（anonymous.4open.science）。放在 GitHub 以外的代码可能被漏掉，欢迎告诉我们。</td></tr>
 </table>
 <p>"承诺 N 天"从两个日期中较晚的那天算起：论文在 arXiv 上首次公开的日期，以及会议开幕的日期。</p>
@@ -31,12 +31,12 @@
 <h2>我们不做什么</h2>
 <ul>
   <li>不显示作者名字，也不做评价。仓库为空可能有正当原因，我们只报告仓库里有什么。</li>
-  <li>只检查默认分支。如果代码在其他分支或者其他网站上，请告诉我们。</li>
+  <li>不替作者判断代码能不能用，只看仓库里有没有代码。</li>
 </ul>
 
 <h2>局限</h2>
 <ul>
-  <li>只覆盖 arXiv 备注里写了会议名的论文，大约是录用论文的四成多。</li>
+  <li>只覆盖 arXiv 备注里写了会议名的论文，约占官方录用论文的 {{coverage}}%，各会议在 {{coverage_low}}%–{{coverage_high}}% 之间（各会议的官方录用数和来源见 <a href="https://github.com/Calvin1989/still-coming-soon/blob/main/data/coverage.json">data/coverage.json</a>）。没找到的论文情况可能不同。</li>
   <li>正文分析依赖 arXiv 的 HTML 版，有些论文没有 HTML 版。</li>
 </ul>
 </div>

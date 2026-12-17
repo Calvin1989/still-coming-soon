@@ -13,6 +13,7 @@ from scs.models import Fragment, FullText, Paper, RepoLink, RepoSnapshot
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 # 人工更正，见 scs.overrides
 OVERRIDES = DATA_DIR / "overrides.jsonl"
+COVERAGE = DATA_DIR / "coverage.json"
 
 
 def path_for(stage: str, venue: str, data_dir: Path = DATA_DIR) -> Path:
@@ -105,3 +106,10 @@ def load_fulltexts(venue: str, data_dir: Path = DATA_DIR) -> dict[str, FullText]
         )
         out[r["paper_id"]] = FullText(r["paper_id"], r["http_status"], frags)
     return out
+
+
+def load_coverage(path: Path = COVERAGE) -> dict[str, Any]:
+    """各会议的官方录用数和来源（data/coverage.json）。文件不存在时返回空字典。"""
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))

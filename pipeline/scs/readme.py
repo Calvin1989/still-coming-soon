@@ -6,6 +6,7 @@ README 里 <!-- stats:start --> 和 <!-- stats:end --> 之间的内容由这里�
 
 from __future__ import annotations
 
+import math
 import re
 from collections import defaultdict
 from datetime import date
@@ -15,6 +16,8 @@ from scs.render_index import Upcoming, series_name, series_of, with_repo, year_o
 from scs.render_parts import all_rows
 
 START, END = "<!-- stats:start -->", "<!-- stats:end -->"
+# "怎样算没兑现"一节里的阈值敏感性表
+T_START, T_END = "<!-- thresholds:start -->", "<!-- thresholds:end -->"
 # 比例表里会议的顺序；不在这里的新会议排在最后
 SERIES_ORDER = [
     "neurips",
@@ -30,6 +33,7 @@ SERIES_ORDER = [
     "acmmm",
 ]
 _BLOCK = re.compile(re.escape(START) + r".*?" + re.escape(END), re.DOTALL)
+_T_BLOCK = re.compile(re.escape(T_START) + r".*?" + re.escape(T_END), re.DOTALL)
 _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
@@ -41,8 +45,62 @@ def _num(n: int) -> str:
     return f"{n:,}"
 
 
-def facts(sites: list[dict[str, Any]], series_order: list[str]) -> dict[str, Any]:
-    """从各会议的网站数据里算出 README 要用的数字。"""
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """比例 k/n 的 95% Wilson 置信区间。样本小、比例接近 0 时比正态近似可靠。"""
+    if n == 0:
+        return 0.0, 0.0
+    p = k / n
+    d = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / d
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(center - half, 0.0), min(center + half, 1.0)
+
+
+def _ci(k: int, n: int) -> str:
+    lo, hi = wilson(k, n)
+    return f"{100 * lo:.1f}–{100 * hi:.1f}%"
+
+
+def over_time(f: dict[str, Any]) -> dict[str, Any]:
+    """同一个会议最早一届和最近一届的比较（不同会议的构成每年不同，合在一起比没有意义）。
+
+    返回：有两届以上数据的会议数、最早一届更低的会议数、其中置信区间不重叠（差别明显）的会议数，
+    以及论文最多的那个会议的逐年比例，用作例子。
+    """
+    by_series: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for v in f["venues"]:
+        if v["with_repo"]:
+            by_series[v["series"]].append(v)
+    pairs = []
+    for editions in by_series.values():
+        if len(editions) < 2:
+            continue
+        editions.sort(key=lambda v: v["year"])
+        pairs.append(editions)
+    lower = clear = 0
+    for editions in pairs:
+        first, last = editions[0], editions[-1]
+        if first["bad"] / first["with_repo"] < last["bad"] / last["with_repo"]:
+            lower += 1
+            if (
+                wilson(first["bad"], first["with_repo"])[1]
+                < wilson(last["bad"], last["with_repo"])[0]
+            ):
+                clear += 1
+    example = max(pairs, key=lambda e: sum(v["with_repo"] for v in e)) if pairs else []
+    return {"series": len(pairs), "lower": lower, "clear": clear, "example": example}
+
+
+def facts(
+    sites: list[dict[str, Any]],
+    series_order: list[str],
+    coverage: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """从各会议的网站数据里算出 README 要用的数字。
+
+    coverage：data/coverage.json，各会议的官方录用数和来源。
+    """
+    coverage = coverage or {}
     per_venue = []
     by_year: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for site in sites:
@@ -64,11 +122,33 @@ def facts(sites: list[dict[str, Any]], series_order: list[str]) -> dict[str, Any
                 "bad": len(bad),
                 "bad_old": sum(1 for r in bad if r["promised_days"] >= 365),
                 "bad_future": sum(1 for r in bad if r.get("future")),
+                "at": site.get("undelivered_at", {}),
+                "accepted": coverage.get(site["venue"], {}).get("accepted", 0),
+                "source": coverage.get(site["venue"], {}).get("source", ""),
             }
         )
     rank = {s: i for i, s in enumerate(series_order)}
     per_venue.sort(key=lambda v: (rank.get(v["series"], 99), v["year"]))
+    known = [v for v in per_venue if v["accepted"]]
+    by_series: dict[str, list[float]] = defaultdict(list)
+    names: dict[str, str] = {}
+    for v in known:
+        by_series[v["series"]].append(v["papers"] / v["accepted"])
+        names[v["series"]] = v["series_name"]
+    lowest = sorted(by_series, key=lambda k: sum(by_series[k]) / len(by_series[k]))[:2]
     return {
+        "coverage": (
+            sum(v["papers"] for v in known) / sum(v["accepted"] for v in known) if known else 0.0
+        ),
+        "coverage_range": (
+            (
+                min(v["papers"] / v["accepted"] for v in known),
+                max(v["papers"] / v["accepted"] for v in known),
+            )
+            if known
+            else (0.0, 0.0)
+        ),
+        "low_coverage": [names[k] for k in lowest],
         "venues": per_venue,
         "by_year": dict(sorted(by_year.items())),
         "papers": sum(v["papers"] for v in per_venue),
@@ -136,22 +216,25 @@ def _rate_table(
 
 def _detail_table(f: dict[str, Any], lang: str) -> str:
     if lang == "zh":
-        head = "| 会议 | arXiv 上的录用论文 | 给了自己仓库 | 仓库为空 | 只有少量代码 | 仓库已失效 | 未兑现 |"
+        head = "| 会议 | 官方录用 | arXiv 上找到 | 覆盖率 | 给了自己仓库 | 仓库为空 | 只有少量代码 | 仓库已失效 | 未兑现 | 95% 区间 |"
     else:
         head = (
-            "| Conference | Accepted papers on arXiv | With their own repository "
-            "| Empty | A few lines | Gone | Not delivered |"
+            "| Conference | Accepted (official) | Found on arXiv | Coverage | With their own repository "
+            "| Empty | A few lines | Gone | Not delivered | 95% interval |"
         )
-    lines = [head, "|---|---:|---:|---:|---:|---:|---:|"]
+    lines = [head, "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     ordered = sorted(
         f["venues"],
         key=lambda v: (-int(v["year"]), v["bad"] / v["with_repo"] if v["with_repo"] else 0),
     )
     for v in ordered:
         c = v["counts"]
+        official = f"[{_num(v['accepted'])}]({v['source']})" if v["accepted"] else "–"
         lines.append(
-            f"| {v['name']} | {_num(v['papers'])} | {_num(v['with_repo'])} | {c['empty']} "
-            f"| {c['partial']} | {c['gone']} | {v['bad']} ({_pct(v['bad'], v['with_repo'])}) |"
+            f"| {v['name']} | {official} | {_num(v['papers'])} | {_pct(v['papers'], v['accepted'])} "
+            f"| {_num(v['with_repo'])} | {c['empty']} "
+            f"| {c['partial']} | {c['gone']} | {v['bad']} ({_pct(v['bad'], v['with_repo'])}) "
+            f"| {_ci(v['bad'], v['with_repo'])} |"
         )
     return "\n".join(lines)
 
@@ -162,23 +245,54 @@ def block(
     series_order: list[str],
     today: date,
     lang: str,
+    corrections: tuple[int, int] = (0, 0),
+    coverage: dict[str, dict[str, Any]] | None = None,
 ) -> str:
-    """生成 README 里 stats 标记之间的全部内容。"""
-    f = facts(sites, series_order)
+    """生成 README 里 stats 标记之间的全部内容。
+
+    corrections：(人工更正总数, 其中来自 issue 的条数)。
+    """
+    f = facts(sites, series_order, coverage)
+    ot = over_time(f)
+    lo, hi = f["coverage_range"]
+    example = [(v["year"], _pct(v["bad"], v["with_repo"])) for v in ot["example"]]
+    n_fix, n_issue = corrections
     n_sites = len(f["venues"])
     series = [v["series_name"] for v in f["venues"]]
     series = list(dict.fromkeys(series))
     years = sorted({v["year"] for v in f["venues"]})
     low, low_range, high, high_range = _spread(f)
-    by_year = [(y, _pct(*f["by_year"][y])) for y in years]
     if lang == "zh":
-        year_text = "，".join(
-            f"{y} 年的会议 {p}" if i == 0 else f"{y} 年的 {p}" for i, (y, p) in enumerate(by_year)
+        ex = "、".join(f"{y} 年 {p}" for y, p in example)
+        ex_name = ot["example"][0]["series_name"] if example else ""
+        if ot["clear"]:
+            gap = f"其中 {ot['clear']} 个的差别超出误差范围，其余在误差范围内"
+        else:
+            gap = "但差别都在误差范围内（95% 置信区间重叠）"
+        cov_text = (
+            "\n\n这些论文是官方录用论文中在 arXiv 备注里写明了会议名的那部分，"
+            f"约占 {100 * f['coverage']:.0f}%（各会议 {100 * lo:.0f}%–{100 * hi:.0f}%，"
+            "见下面的详细数字）。没找到的论文情况可能不同，比如愿意在 arXiv 上注明会议的作者"
+            "也许更愿意开源，那样下面的未兑现比例会偏低；覆盖率最低的"
+            f" {'、'.join(f['low_coverage'])} 受这一点的影响最大。"
+            if f["coverage"]
+            else ""
         )
-        text = f"""我们在 arXiv 上找到了 {"、".join(series)} 在 {years[0]}–{years[-1]} 年共 {n_sites} 届会议的 **{_num(f["papers"])} 篇录用论文**，其中 **{_num(f["with_repo"])} 篇**给了自己的 GitHub 仓库。
+        title = (
+            "时间久了，比例会降一些。"
+            if ot["clear"] * 2 > ot["series"]
+            else "时间久了，比例也只降一点。"
+        )
+        waiting = (
+            f"**{title}** 同一个会议的最早一届和最近一届相比，{ot['series']} 个会议里有 "
+            f"{ot['lower']} 个是最早那届更低，{gap}，例如 {ex_name} {ex}。"
+            "会后几个月还没放出来的代码，之后补上的不多。"
+            "这是不同届论文之间的比较，不是对同一批论文的跟踪。"
+        )
+        text = f"""我们在 arXiv 上找到了 {"、".join(series)} 在 {years[0]}–{years[-1]} 年共 {n_sites} 届会议的 **{_num(f["papers"])} 篇录用论文**，其中 **{_num(f["with_repo"])} 篇**给了自己的 GitHub 仓库。{cov_text}
 
 - **{_num(f["bad"])} 个仓库至今没有代码**：要么是空的，要么只有几行，要么已经删了。其中 {_num(f["bad_old"])} 个已经等了一年以上。
-- **再等也不会有。** 未兑现的比例：{year_text}。会后几个月还没放出来的代码，之后基本也不会放了。
+- {waiting}
 - **大多数论文没说“即将开源”。** 这 {_num(f["bad"])} 篇里只有 {_num(f["bad_future"])} 篇写的是“代码将会公开”，其余的都把链接写成了代码所在的位置。
 - **各会议差别很大。** {"、".join(low)} 在 {low_range}；{"、".join(high)} 最高到 {high_range}。
 
@@ -193,13 +307,43 @@ def block(
 
 {_detail_table(f, lang)}
 
-</details>"""
+“官方录用”只算主会（不含 Findings、workshop 等），点数字可以看来源；arXiv 备注里的会议名不总能分清主会和其他 track，所以覆盖率是近似值。“95% 区间”按二项分布计算，只反映随机波动，不包括覆盖率（只看 arXiv 上的论文）和链接抽取带来的偏差。
+
+</details>
+
+人工更正 {n_fix} 条（[`data/overrides.jsonl`](data/overrides.jsonl)），其中 {n_issue} 条来自作者或读者提的 issue。"""
     else:
-        year_text = ", ".join(f"{p} for {y}" for y, p in by_year)
-        text = f"""We found **{_num(f["papers"])} accepted papers** on arXiv from {n_sites} editions of {", ".join(series[:-1])} and {series[-1]} ({years[0]}–{years[-1]}). **{_num(f["with_repo"])}** of them link a GitHub repository as their own.
+        ex = ", ".join(f"{p} in {y}" for y, p in example)
+        ex_name = ot["example"][0]["series_name"] if example else ""
+        if ot["clear"]:
+            gap = f"{ot['clear']} of them by more than the margin of error"
+        else:
+            gap = "all within the margin of error (the 95% intervals overlap)"
+        cov_text = (
+            "\n\nThese are the accepted papers whose arXiv comment names the conference, "
+            f"about {100 * f['coverage']:.0f}% of all accepted papers "
+            f"({100 * lo:.0f}% to {100 * hi:.0f}% by conference, see the details below). "
+            "The papers we did not find may differ: authors who note the conference on arXiv "
+            "may be more willing to release code, which would make the shares below too low. "
+            f"This matters most for {' and '.join(f['low_coverage'])}, where coverage is lowest."
+            if f["coverage"]
+            else ""
+        )
+        title = (
+            "Time helps a little."
+            if ot["clear"] * 2 > ot["series"]
+            else "Time helps only a little."
+        )
+        waiting = (
+            f"**{title}** Comparing the earliest and the latest edition of the same conference, "
+            f"the earliest is lower at {ot['lower']} of {ot['series']} conferences, {gap}: "
+            f"{ex_name} is at {ex}. Code that is not there a few months after the conference "
+            "is rarely added later. This compares different editions, not the same papers over time."
+        )
+        text = f"""We found **{_num(f["papers"])} accepted papers** on arXiv from {n_sites} editions of {", ".join(series[:-1])} and {series[-1]} ({years[0]}–{years[-1]}). **{_num(f["with_repo"])}** of them link a GitHub repository as their own.{cov_text}
 
 - **{_num(f["bad"])} of those repositories still have no code.** They are empty, hold a few lines, or no longer exist. {_num(f["bad_old"])} of them have been waiting for more than a year.
-- **Waiting longer does not help.** Share not delivered by conference year: {year_text}. Code that is not there a few months after the conference rarely shows up later.
+- {waiting}
 - **Most of these papers never said “coming soon”.** Only {_num(f["bad_future"])} of the {_num(f["bad"])} say the code *will be* released. The rest print the link as the place where the code is.
 - **Conferences differ a lot.** {", ".join(low[:-1])} and {low[-1]} stay between {low_range.replace("–", " and ")}. {", ".join(high[:-1])} and {high[-1]} reach {high_range.replace("–", " to ")}.
 
@@ -214,12 +358,62 @@ Conferences appear on the site 90 days after they open, so authors have time to 
 
 {_detail_table(f, lang)}
 
-</details>"""
+"Accepted (official)" counts the main conference only (no Findings or workshops); each number links to its source. arXiv comments do not always tell the main conference from other tracks, so coverage is approximate. The 95% interval is a binomial (Wilson) interval. It covers random variation only, not the bias from looking at arXiv papers only or from errors in finding the links.
+
+</details>
+
+Corrections by hand: {n_fix} (in [`data/overrides.jsonl`](data/overrides.jsonl)), {n_issue} of them from issues opened by authors or readers."""
     return f"{START}\n{text}\n{END}"
 
 
+def threshold_block(sites: list[dict[str, Any]], lang: str, current: int = 5000) -> str:
+    """阈值敏感性表：代码量阈值换成 1 KB / 5 KB / 20 KB 时的未兑现比例，按会议年份和合计。"""
+    f = facts(sites, SERIES_ORDER)
+    thresholds = sorted({int(t) for v in f["venues"] for t in v["at"]})
+    by_year: dict[str, dict[int, int]] = defaultdict(lambda: defaultdict(int))
+    totals: dict[str, int] = defaultdict(int)
+    for v in f["venues"]:
+        totals[v["year"]] += v["with_repo"]
+        for t, n in v["at"].items():
+            by_year[v["year"]][int(t)] += n
+    years = sorted(by_year)
+
+    def label(t: int) -> str:
+        kb = f"{t // 1000} KB"
+        if t != current:
+            return kb
+        return f"{kb}（采用）" if lang == "zh" else f"{kb} (used)"
+
+    head = "| 会议年份 |" if lang == "zh" else "| Conference year |"
+    lines = [
+        head + "".join(f" {label(t)} |" for t in thresholds),
+        "|---|" + "---:|" * len(thresholds),
+    ]
+    for y in years:
+        lines.append(
+            f"| {y} |" + "".join(f" {_pct(by_year[y][t], totals[y])} |" for t in thresholds)
+        )
+    all_n = sum(totals.values())
+    total = "合计" if lang == "zh" else "All"
+    lines.append(
+        f"| **{total}** |"
+        + "".join(f" **{_pct(sum(by_year[y][t] for y in years), all_n)}** |" for t in thresholds)
+    )
+    if lang == "zh":
+        intro = "把“已开源”的代码量阈值换成别的值，未兑现比例的变化（每天自动更新）："
+    else:
+        intro = "How the share not delivered changes with the code-size threshold (updated daily):"
+    return f"{T_START}\n{intro}\n\n" + "\n".join(lines) + f"\n{T_END}"
+
+
 def replace_block(readme: str, new_block: str) -> str:
-    """把 README 里的 stats 区块换成新的。找不到标记时报错，免得悄悄什么都没改。"""
-    if not _BLOCK.search(readme):
-        raise ValueError(f"README 里没有 {START} … {END} 标记")
-    return _BLOCK.sub(lambda _: new_block, readme, count=1)
+    """把 README 里对应的区块（按新区块的开始标记判断是哪一个）换成新的。
+
+    找不到标记时报错，免得悄悄什么都没改。
+    """
+    pattern, start, end = (
+        (_T_BLOCK, T_START, T_END) if new_block.startswith(T_START) else (_BLOCK, START, END)
+    )
+    if not pattern.search(readme):
+        raise ValueError(f"README 里没有 {start} … {end} 标记")
+    return pattern.sub(lambda _: new_block, readme, count=1)

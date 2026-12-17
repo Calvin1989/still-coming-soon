@@ -62,8 +62,9 @@ def venue_content(
     t: dict[str, Any],
     promise: re.Pattern[str],
     sites: list[dict[str, Any]] = (),
+    repo_url: str = "",
 ) -> str:
-    """sites：所有会议，用来链接同一会议的其他年份。"""
+    """sites：所有会议，用来链接同一会议的其他年份。repo_url：每条记录的"报错"链接用。"""
     rows = all_rows(site)
     repo_rows = with_repo(rows)
     n, total = not_delivered(repo_rows), len(repo_rows)
@@ -80,13 +81,32 @@ def venue_content(
         f"{escape(t['count'].format(n=len(rows)))}</p>"
         f'<div class="tools">{toggle}<input class="search" type="search" '
         f'placeholder="{escape(t["search"])}" aria-label="{escape(t["search"])}"></div></div>'
-        f"{entry_groups(rows, t, promise)}"
+        f"{entry_groups(rows, t, promise, repo_url, site['name'])}"
         f'<p class="nothing" hidden>{escape(t["nothing"])}</p>'
     )
 
 
-def about_content(lang: str) -> str:
-    return (WEB_DIR / "templates" / f"about.{lang}.html").read_text(encoding="utf-8")
+def coverage_numbers(sites: list[dict[str, Any]], coverage: dict[str, Any]) -> dict[str, str]:
+    """arXiv 上找到的论文占官方录用论文的比例：合计、最低、最高。"""
+    known = [
+        (s["papers"], coverage[s["venue"]]["accepted"]) for s in sites if s["venue"] in coverage
+    ]
+    if not known:
+        return {"coverage": "?", "coverage_low": "?", "coverage_high": "?"}
+    shares = [p / a for p, a in known]
+    return {
+        "coverage": f"{100 * sum(p for p, _ in known) / sum(a for _, a in known):.0f}",
+        "coverage_low": f"{100 * min(shares):.0f}",
+        "coverage_high": f"{100 * max(shares):.0f}",
+    }
+
+
+def about_content(lang: str, numbers: dict[str, str] | None = None) -> str:
+    """关于页。模板里的 {{coverage}} 这类占位符换成实际数字。"""
+    text = (WEB_DIR / "templates" / f"about.{lang}.html").read_text(encoding="utf-8")
+    for key, value in (numbers or {}).items():
+        text = text.replace("{{" + key + "}}", value)
+    return text
 
 
 # ---------- 页面外壳 ----------
@@ -142,8 +162,11 @@ def render_site(
     upcoming: list[Upcoming] = (),
     wait_days: int = 0,
     site_url: str = "",
+    coverage: dict[str, Any] | None = None,
 ) -> list[Path]:
     """sites：各会议 build 生成的数据。promise：README 里承诺短语的正则，用来做荧光笔标记。
+
+    coverage：data/coverage.json，各会议的官方录用数，用来在关于页写覆盖率。
 
     upcoming：已配置但还没到展示时间的会议，在对应年份里列出上线日期。
     """
@@ -158,6 +181,7 @@ def render_site(
     )
     today = max(s["built_on"] for s in sites)
     events = all_events(sites)
+    numbers = coverage_numbers(sites, coverage or {})
     written = []
     for lang in LANGS:
         t = strings[lang]
@@ -181,12 +205,12 @@ def render_site(
             (
                 f"{s['venue']}.html",
                 t["title_venue"].format(venue=s["name"]),
-                venue_content(s, t, promise, sites),
+                venue_content(s, t, promise, sites, repo_url),
                 script,
             )
             for s in sites
         ]
-        pages.append(("about.html", t["title_about"], about_content(lang), ""))
+        pages.append(("about.html", t["title_about"], about_content(lang, numbers), ""))
         pages.append(
             ("changes.html", t["title_changes"], changes_content(events, t, today, root), "")
         )

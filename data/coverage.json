@@ -1,0 +1,137 @@
+{
+ "iclr2024": {
+  "accepted": 2260,
+  "source": "https://legacy.papercopilot.com/statistics/iclr-statistics/",
+  "note": "OpenReview 统计（第三方）"
+ },
+ "iclr2025": {
+  "accepted": 3704,
+  "source": "https://media.iclr.cc/Conferences/ICLR2025/ICLR2025_Fact_Sheet.pdf",
+  "note": "官方 fact sheet"
+ },
+ "iclr2026": {
+  "accepted": 5355,
+  "source": "https://blog.iclr.cc/2026/03/31/a-retrospective-on-the",
+  "note": "官方博客"
+ },
+ "neurips2024": {
+  "accepted": 4037,
+  "source": "https://media.neurips.cc/Conferences/NeurIPS2024/NeurIPS2024-Fact_Sheet.pdf",
+  "note": "官方 fact sheet，主会（不含 Datasets and Benchmarks）"
+ },
+ "neurips2025": {
+  "accepted": 5290,
+  "source": "https://media.neurips.cc/Conferences/NeurIPS2025/press/NeurIPS2025-Fact_Sheet.pdf",
+  "note": "官方 fact sheet，主会"
+ },
+ "icml2024": {
+  "accepted": 2609,
+  "source": "https://ideas-ncbr.pl/en/?p=23518",
+  "note": "引用官方数字；官方 fact sheet 只写 over 2600"
+ },
+ "icml2025": {
+  "accepted": 3260,
+  "source": "https://en.wikipedia.org/wiki/International_Conference_on_Machine_Learning",
+  "note": "维基百科"
+ },
+ "icml2026": {
+  "accepted": 6352,
+  "source": "https://aip.riken.jp/news/icml2026/",
+  "note": "RIKEN AIP 转述官方数字"
+ },
+ "cvpr2024": {
+  "accepted": 2719,
+  "source": "https://www.computer.org/press-room/cvpr-ai-and-computer-vision-research",
+  "note": "IEEE CS 官方新闻稿"
+ },
+ "cvpr2025": {
+  "accepted": 2878,
+  "source": "https://voxel51.com/blog/opening-remarks-from-cvpr-2025",
+  "note": "开幕式数字转述"
+ },
+ "cvpr2026": {
+  "accepted": 4089,
+  "source": "https://cvpr.thecvf.com/Conferences/2026/News/Closing",
+  "note": "官方新闻稿"
+ },
+ "iccv2025": {
+  "accepted": 2698,
+  "source": "https://myhuiban.com/conference/109?page=5",
+  "note": "第三方统计"
+ },
+ "eccv2024": {
+  "accepted": 2395,
+  "source": "https://legacy.papercopilot.com/statistics/eccv-statistics/",
+  "note": "第三方统计"
+ },
+ "eccv2026": {
+  "accepted": 2883,
+  "source": "https://ami.kaist.ac.kr/383fdae6-c854-80d9-b502-c3bc8667f84c",
+  "note": "转述官方通知；另有报道为 2,834"
+ },
+ "acl2024": {
+  "accepted": 940,
+  "source": "https://papercopilot.com/venue-overview/acl-2024-venue-overview/",
+  "note": "主会长文 863 + 短文 77，不含 Findings（第三方统计）"
+ },
+ "acl2025": {
+  "accepted": 1699,
+  "source": "https://www.aclweb.org/adminwiki/index.php/2025Q3_Reports:_General_Chair",
+  "note": "ACL 官方报告，主会，不含 Findings"
+ },
+ "acl2026": {
+  "accepted": 2296,
+  "source": "https://aclanthology.org/2026.acl-short.0.pdf",
+  "note": "论文集前言，主会，不含 Findings"
+ },
+ "emnlp2024": {
+  "accepted": 1271,
+  "source": "https://www.aalto.fi/en/news/aalto-computer-scientists-in-emnlp-2024",
+  "note": "主会，不含 Findings"
+ },
+ "emnlp2025": {
+  "accepted": 1809,
+  "source": "https://aclanthology.org/2026.acl-long.2189.pdf",
+  "note": "按 ACL Anthology 统计的主会论文数，不含 Findings"
+ },
+ "aaai2024": {
+  "accepted": 2342,
+  "source": "https://papercopilot.com/venue-overview/aaai-2024-venue-overview/",
+  "note": "第三方统计"
+ },
+ "aaai2025": {
+  "accepted": 3032,
+  "source": "https://hub.baai.ac.cn/view/43878",
+  "note": "转述官方数字"
+ },
+ "aaai2026": {
+  "accepted": 4167,
+  "source": "https://aip.riken.jp/news/aaai26",
+  "note": "RIKEN AIP 转述官方数字，主技术轨"
+ },
+ "ijcai2024": {
+  "accepted": 791,
+  "source": "https://news.sina.cn/ai/2024-08-10/detail-incieihv9479458.d.html",
+  "note": "转述开幕式官方数字"
+ },
+ "ijcai2025": {
+  "accepted": 1042,
+  "source": "https://myhuiban.com/conference/405?lang=zh_cn",
+  "note": "第三方统计"
+ },
+ "ijcai2026": {
+  "accepted": 713,
+  "source": "https://www.bohrium.com/en/blog/ijcai-2026/",
+  "note": "主会，第三方统计"
+ },
+ "acmmm2024": {
+  "accepted": 1150,
+  "source": "https://ir.cwi.nl/pub/34576/34576.pdf",
+  "note": "程序委员会报告"
+ },
+ "acmmm2025": {
+  "accepted": 1250,
+  "source": "https://dl.acm.org/doi/proceedings/10.1145/3746027",
+  "note": "ACM 论文集前言，常规论文"
+ }
+}

@@ -1,0 +1,189 @@
+"""人工抽查：抽样，以及把人工标注和程序结果对比打分。
+
+抽样分两层：
+- random：从全部论文里随机抽（不管有没有找到仓库），用来估计链接抽取的准确率和召回率；
+- flagged：从程序判为未兑现（仓库为空、只有少量代码、仓库已失效）的论文里随机抽，
+  用来估计 README 里“未兑现”这个数字有多少是真的。
+
+标注的人填两列：
+- true_repo：论文自己的代码仓库（owner/name），没有就填“无”；
+- true_has_code：这个仓库里有没有代码：“有”“无”，或者“后补”（现在有，
+  但代码是在 checked_at 之后才加的，说明程序检查时的判断没错）。论文没有仓库时留空。
+"""
+
+from __future__ import annotations
+
+import csv
+import random
+from collections import Counter
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from scs.readme import wilson
+
+UNDELIVERED = {"empty", "partial", "gone"}
+# 标注要填的列放在前面，程序的结果放在最后；两层打乱顺序，标的人看不出哪篇是程序判过未兑现的
+FIELDS = [
+    "n",
+    "venue",
+    "paper",
+    "title",
+    "true_repo",
+    "true_has_code",
+    "note",
+    "checked_at",
+    "stratum",
+    "our_repo",
+    "our_status",
+    "our_sentence",
+]
+NONE = {"", "无", "none", "no", "-"}
+YES = {"有", "yes", "y"}
+NO = {"无", "no", "n"}
+LATER = {"后补", "later"}
+
+
+def our_view(site: dict[str, Any]) -> dict[str, dict[str, str]]:
+    """一个会议里每篇论文的程序结果：仓库、状态、依据的句子、检查日期。"""
+    out = {}
+    for r in site["rows"]:
+        out[r["paper_id"]] = {
+            "our_repo": r["repo"],
+            "our_status": r["status"],
+            "our_sentence": r.get("paper_sentence") or "",
+            "checked_at": r.get("checked_at") or site.get("built_on", ""),
+        }
+    for r in site.get("no_repo", []):
+        out.setdefault(
+            r["paper_id"],
+            {
+                "our_repo": "",
+                "our_status": "no_repo",
+                "our_sentence": "",
+                "checked_at": site.get("built_on", ""),
+            },
+        )
+    return out
+
+
+def sample(
+    sites: list[dict[str, Any]],
+    papers: dict[str, list[dict[str, Any]]],
+    n_random: int = 120,
+    n_flagged: int = 80,
+    seed: int = 20261217,
+) -> list[dict[str, str]]:
+    """papers：会议 → 该会议的全部论文（data/papers）。同样的数据和 seed 总是抽出同样的样本。"""
+    pool = []
+    for site in sorted(sites, key=lambda s: s["venue"]):
+        view = our_view(site)
+        for p in sorted(papers.get(site["venue"], []), key=lambda p: p["paper_id"]):
+            ours = view.get(
+                p["paper_id"],
+                {
+                    "our_repo": "",
+                    "our_status": "none",
+                    "our_sentence": "",
+                    "checked_at": site.get("built_on", ""),
+                },
+            )
+            pool.append({"venue": site["venue"], "paper": p["url"], "title": p["title"], **ours})
+    rng = random.Random(seed)
+    picked = rng.sample(range(len(pool)), min(n_random, len(pool)))
+    taken = set(picked)
+    flagged = [i for i, r in enumerate(pool) if r["our_status"] in UNDELIVERED and i not in taken]
+    rows = [{**pool[i], "stratum": "random"} for i in picked]
+    rows += [
+        {**pool[i], "stratum": "flagged"} for i in rng.sample(flagged, min(n_flagged, len(flagged)))
+    ]
+    rng.shuffle(rows)
+    for n, r in enumerate(rows, 1):
+        r.update(n=str(n), true_repo="", true_has_code="", note="")
+    return rows
+
+
+def write_csv(path: Path, rows: Iterable[dict[str, str]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # utf-8-sig：Windows 上的 Excel 直接打开不乱码
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def read_csv(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _repo(text: str) -> str:
+    text = text.strip().lower().removeprefix("https://").removeprefix("github.com/")
+    return "" if text in NONE else text.strip("/").removesuffix(".git")
+
+
+def _rate(k: int, n: int) -> str:
+    if not n:
+        return "–"
+    lo, hi = wilson(k, n)
+    return f"{k}/{n} = {100 * k / n:.0f}%（95% 区间 {100 * lo:.0f}–{100 * hi:.0f}%）"
+
+
+def score(rows: list[dict[str, str]]) -> dict[str, Any]:
+    """只算已经标注的行（true_repo 填了内容的行）。"""
+    done = [r for r in rows if r["true_repo"].strip()]
+    links = Counter()
+    for r in done:
+        if r["stratum"] != "random":
+            continue
+        ours, truth = _repo(r["our_repo"]), _repo(r["true_repo"])
+        if ours and truth:
+            links["same" if ours == truth else "different"] += 1
+        elif ours:
+            links["extra"] += 1  # 程序找到了仓库，但论文其实没有自己的仓库
+        elif truth:
+            links["missed"] += 1  # 论文有仓库，程序没找到
+        else:
+            links["both_none"] += 1
+    status = Counter()
+    for r in done:
+        if _repo(r["our_repo"]) != _repo(r["true_repo"]) or r["our_status"] in (
+            "",
+            "none",
+            "no_repo",
+        ):
+            continue
+        truth = r["true_has_code"].strip().lower()
+        ours_bad = r["our_status"] in UNDELIVERED
+        if truth in YES:
+            status[(r["stratum"], "wrong" if ours_bad else "right")] += 1
+        elif truth in NO:
+            status[(r["stratum"], "right" if ours_bad else "wrong")] += 1
+        elif truth in LATER:
+            status[(r["stratum"], "later")] += 1
+    return {"done": len(done), "total": len(rows), "links": links, "status": status}
+
+
+def report(s: dict[str, Any]) -> str:
+    links, status = s["links"], s["status"]
+    found = links["same"] + links["different"] + links["extra"]
+    exists = links["same"] + links["different"] + links["missed"]
+    later = status[("flagged", "later")]
+    flagged_ok = status[("flagged", "right")] + later
+    flagged = flagged_ok + status[("flagged", "wrong")]
+    lines = [
+        f"已标注 {s['done']} / {s['total']} 行",
+        "",
+        "链接抽取（random 层）：",
+        f"  程序找到的仓库确实是论文自己的：{_rate(links['same'], found)}",
+        f"  论文自己的仓库被程序找到了：{_rate(links['same'], exists)}",
+        f"  找错仓库 {links['different']}，多找 {links['extra']}，漏找 {links['missed']}，"
+        f"两边都没有 {links['both_none']}",
+        "",
+        "状态判断（只算程序和人工认定同一个仓库的行）：",
+        f"  flagged 层，判为未兑现的在检查时确实没有代码：{_rate(flagged_ok, flagged)}"
+        f"，其中检查后才补上代码的 {later} 个",
+        f"  random 层，判断一致 {status[('random', 'right')]}，不一致 {status[('random', 'wrong')]}"
+        f"，后补 {status[('random', 'later')]}",
+    ]
+    return "\n".join(lines)

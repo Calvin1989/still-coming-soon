@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>论文里写着“代码将会开源”，我们每天去看它开源了没有。</b><br>
-  11 个 AI 顶会的录用论文，只要给了自己的 GitHub 仓库，就每天检查一遍。
+  11 个 AI 顶会在 arXiv 上能找到的录用论文，只要给了自己的 GitHub 仓库就去检查：还没有代码的每天查，已有代码的每周查。
 </p>
 
 <p align="center">
@@ -29,8 +29,10 @@
 <!-- stats:start -->
 我们在 arXiv 上找到了 NeurIPS、ICLR、ICML、CVPR、ICCV、ECCV、ACL、EMNLP、AAAI、IJCAI、ACM MM 在 2024–2026 年共 27 届会议的 **32,002 篇录用论文**，其中 **17,752 篇**给了自己的 GitHub 仓库。
 
+这些论文是官方录用论文中在 arXiv 备注里写明了会议名的那部分，约占 44%（各会议 21%–67%，见下面的详细数字）。没找到的论文情况可能不同，比如愿意在 arXiv 上注明会议的作者也许更愿意开源，那样下面的未兑现比例会偏低；覆盖率最低的 ACM MM、IJCAI 受这一点的影响最大。
+
 - **1,123 个仓库至今没有代码**：要么是空的，要么只有几行，要么已经删了。其中 751 个已经等了一年以上。
-- **再等也不会有。** 未兑现的比例：2024 年的会议 6.0%，2025 年的 6.3%，2026 年的 6.6%。会后几个月还没放出来的代码，之后基本也不会放了。
+- **时间久了，比例也只降一点。** 同一个会议的最早一届和最近一届相比，10 个会议里有 8 个是最早那届更低，但差别都在误差范围内（95% 置信区间重叠），例如 ICLR 2024 年 3.5%、2025 年 3.9%、2026 年 3.6%。会后几个月还没放出来的代码，之后补上的不多。这是不同届论文之间的比较，不是对同一批论文的跟踪。
 - **大多数论文没说“即将开源”。** 这 1,123 篇里只有 118 篇写的是“代码将会公开”，其余的都把链接写成了代码所在的位置。
 - **各会议差别很大。** NeurIPS、ICLR、ICML 在 3%–5%；AAAI、EMNLP、IJCAI、ECCV、ACM MM 最高到 10%–13%。
 
@@ -56,37 +58,41 @@
 <details>
 <summary>27 届会议的详细数字</summary>
 
-| 会议 | arXiv 上的录用论文 | 给了自己仓库 | 仓库为空 | 只有少量代码 | 仓库已失效 | 未兑现 |
-|---|---:|---:|---:|---:|---:|---:|
-| ICLR 2026 | 2,097 | 1,295 | 34 | 1 | 12 | 47 (3.6%) |
-| ICML 2026 | 2,607 | 1,490 | 58 | 1 | 20 | 79 (5.3%) |
-| ACL 2026 | 1,047 | 683 | 34 | 2 | 13 | 49 (7.2%) |
-| AAAI 2026 | 1,570 | 442 | 25 | 1 | 11 | 37 (8.4%) |
-| CVPR 2026 | 1,933 | 897 | 71 | 2 | 9 | 82 (9.1%) |
-| ECCV 2026 | 1,235 | 506 | 46 | 1 | 7 | 54 (10.7%) |
-| IJCAI 2026 | 187 | 96 | 5 | 0 | 6 | 11 (11.5%) |
-| NeurIPS 2025 | 2,350 | 1,409 | 37 | 1 | 14 | 52 (3.7%) |
-| ICML 2025 | 1,321 | 784 | 21 | 1 | 7 | 29 (3.7%) |
-| ICLR 2025 | 1,626 | 1,020 | 23 | 5 | 12 | 40 (3.9%) |
-| ACL 2025 | 947 | 613 | 35 | 4 | 6 | 45 (7.3%) |
-| CVPR 2025 | 1,395 | 655 | 38 | 6 | 6 | 50 (7.6%) |
-| ICCV 2025 | 1,198 | 595 | 38 | 1 | 9 | 48 (8.1%) |
-| ACM MM 2025 | 293 | 153 | 12 | 0 | 3 | 15 (9.8%) |
-| EMNLP 2025 | 926 | 607 | 50 | 4 | 8 | 62 (10.2%) |
-| AAAI 2025 | 1,205 | 480 | 36 | 5 | 9 | 50 (10.4%) |
-| IJCAI 2025 | 299 | 144 | 13 | 1 | 4 | 18 (12.5%) |
-| ICML 2024 | 1,131 | 685 | 15 | 0 | 7 | 22 (3.2%) |
-| NeurIPS 2024 | 2,001 | 1,293 | 35 | 3 | 6 | 44 (3.4%) |
-| ICLR 2024 | 1,071 | 679 | 13 | 2 | 9 | 24 (3.5%) |
-| CVPR 2024 | 1,418 | 741 | 27 | 6 | 9 | 42 (5.7%) |
-| IJCAI 2024 | 282 | 140 | 8 | 0 | 1 | 9 (6.4%) |
-| AAAI 2024 | 977 | 516 | 21 | 2 | 11 | 34 (6.6%) |
-| ACL 2024 | 631 | 468 | 27 | 3 | 11 | 41 (8.8%) |
-| EMNLP 2024 | 719 | 496 | 31 | 5 | 9 | 45 (9.1%) |
-| ECCV 2024 | 1,293 | 713 | 65 | 3 | 6 | 74 (10.4%) |
-| ACM MM 2024 | 243 | 152 | 13 | 2 | 5 | 20 (13.2%) |
+| 会议 | 官方录用 | arXiv 上找到 | 覆盖率 | 给了自己仓库 | 仓库为空 | 只有少量代码 | 仓库已失效 | 未兑现 | 95% 区间 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ICLR 2026 | [5,355](https://blog.iclr.cc/2026/03/31/a-retrospective-on-the) | 2,097 | 39.2% | 1,295 | 34 | 1 | 12 | 47 (3.6%) | 2.7–4.8% |
+| ICML 2026 | [6,352](https://aip.riken.jp/news/icml2026/) | 2,607 | 41.0% | 1,490 | 58 | 1 | 20 | 79 (5.3%) | 4.3–6.6% |
+| ACL 2026 | [2,296](https://aclanthology.org/2026.acl-short.0.pdf) | 1,047 | 45.6% | 683 | 34 | 2 | 13 | 49 (7.2%) | 5.5–9.4% |
+| AAAI 2026 | [4,167](https://aip.riken.jp/news/aaai26) | 1,570 | 37.7% | 442 | 25 | 1 | 11 | 37 (8.4%) | 6.1–11.3% |
+| CVPR 2026 | [4,089](https://cvpr.thecvf.com/Conferences/2026/News/Closing) | 1,933 | 47.3% | 897 | 71 | 2 | 9 | 82 (9.1%) | 7.4–11.2% |
+| ECCV 2026 | [2,883](https://ami.kaist.ac.kr/383fdae6-c854-80d9-b502-c3bc8667f84c) | 1,235 | 42.8% | 506 | 46 | 1 | 7 | 54 (10.7%) | 8.3–13.7% |
+| IJCAI 2026 | [713](https://www.bohrium.com/en/blog/ijcai-2026/) | 187 | 26.2% | 96 | 5 | 0 | 6 | 11 (11.5%) | 6.5–19.4% |
+| NeurIPS 2025 | [5,290](https://media.neurips.cc/Conferences/NeurIPS2025/press/NeurIPS2025-Fact_Sheet.pdf) | 2,350 | 44.4% | 1,409 | 37 | 1 | 14 | 52 (3.7%) | 2.8–4.8% |
+| ICML 2025 | [3,260](https://en.wikipedia.org/wiki/International_Conference_on_Machine_Learning) | 1,321 | 40.5% | 784 | 21 | 1 | 7 | 29 (3.7%) | 2.6–5.3% |
+| ICLR 2025 | [3,704](https://media.iclr.cc/Conferences/ICLR2025/ICLR2025_Fact_Sheet.pdf) | 1,626 | 43.9% | 1,020 | 23 | 5 | 12 | 40 (3.9%) | 2.9–5.3% |
+| ACL 2025 | [1,699](https://www.aclweb.org/adminwiki/index.php/2025Q3_Reports:_General_Chair) | 947 | 55.7% | 613 | 35 | 4 | 6 | 45 (7.3%) | 5.5–9.7% |
+| CVPR 2025 | [2,878](https://voxel51.com/blog/opening-remarks-from-cvpr-2025) | 1,395 | 48.5% | 655 | 38 | 6 | 6 | 50 (7.6%) | 5.8–9.9% |
+| ICCV 2025 | [2,698](https://myhuiban.com/conference/109?page=5) | 1,198 | 44.4% | 595 | 38 | 1 | 9 | 48 (8.1%) | 6.1–10.5% |
+| ACM MM 2025 | [1,250](https://dl.acm.org/doi/proceedings/10.1145/3746027) | 293 | 23.4% | 153 | 12 | 0 | 3 | 15 (9.8%) | 6.0–15.5% |
+| EMNLP 2025 | [1,809](https://aclanthology.org/2026.acl-long.2189.pdf) | 926 | 51.2% | 607 | 50 | 4 | 8 | 62 (10.2%) | 8.0–12.9% |
+| AAAI 2025 | [3,032](https://hub.baai.ac.cn/view/43878) | 1,205 | 39.7% | 480 | 36 | 5 | 9 | 50 (10.4%) | 8.0–13.5% |
+| IJCAI 2025 | [1,042](https://myhuiban.com/conference/405?lang=zh_cn) | 299 | 28.7% | 144 | 13 | 1 | 4 | 18 (12.5%) | 8.1–18.9% |
+| ICML 2024 | [2,609](https://ideas-ncbr.pl/en/?p=23518) | 1,131 | 43.3% | 685 | 15 | 0 | 7 | 22 (3.2%) | 2.1–4.8% |
+| NeurIPS 2024 | [4,037](https://media.neurips.cc/Conferences/NeurIPS2024/NeurIPS2024-Fact_Sheet.pdf) | 2,001 | 49.6% | 1,293 | 35 | 3 | 6 | 44 (3.4%) | 2.5–4.5% |
+| ICLR 2024 | [2,260](https://legacy.papercopilot.com/statistics/iclr-statistics/) | 1,071 | 47.4% | 679 | 13 | 2 | 9 | 24 (3.5%) | 2.4–5.2% |
+| CVPR 2024 | [2,719](https://www.computer.org/press-room/cvpr-ai-and-computer-vision-research) | 1,418 | 52.2% | 741 | 27 | 6 | 9 | 42 (5.7%) | 4.2–7.6% |
+| IJCAI 2024 | [791](https://news.sina.cn/ai/2024-08-10/detail-incieihv9479458.d.html) | 282 | 35.7% | 140 | 8 | 0 | 1 | 9 (6.4%) | 3.4–11.8% |
+| AAAI 2024 | [2,342](https://papercopilot.com/venue-overview/aaai-2024-venue-overview/) | 977 | 41.7% | 516 | 21 | 2 | 11 | 34 (6.6%) | 4.8–9.1% |
+| ACL 2024 | [940](https://papercopilot.com/venue-overview/acl-2024-venue-overview/) | 631 | 67.1% | 468 | 27 | 3 | 11 | 41 (8.8%) | 6.5–11.7% |
+| EMNLP 2024 | [1,271](https://www.aalto.fi/en/news/aalto-computer-scientists-in-emnlp-2024) | 719 | 56.6% | 496 | 31 | 5 | 9 | 45 (9.1%) | 6.8–11.9% |
+| ECCV 2024 | [2,395](https://legacy.papercopilot.com/statistics/eccv-statistics/) | 1,293 | 54.0% | 713 | 65 | 3 | 6 | 74 (10.4%) | 8.3–12.8% |
+| ACM MM 2024 | [1,150](https://ir.cwi.nl/pub/34576/34576.pdf) | 243 | 21.1% | 152 | 13 | 2 | 5 | 20 (13.2%) | 8.7–19.5% |
+
+“官方录用”只算主会（不含 Findings、workshop 等），点数字可以看来源；arXiv 备注里的会议名不总能分清主会和其他 track，所以覆盖率是近似值。“95% 区间”按二项分布计算，只反映随机波动，不包括覆盖率（只看 arXiv 上的论文）和链接抽取带来的偏差。
 
 </details>
+
+人工更正 6 条（[`data/overrides.jsonl`](data/overrides.jsonl)），其中 0 条来自作者或读者提的 issue。
 <!-- stats:end -->
 
 ## 怎样算“没兑现”
@@ -97,9 +103,20 @@
 |---|---|:---:|
 | 仓库为空 | 只有 README、许可证或图片 | ✔ |
 | 只有少量代码 | 有源代码，但加起来不到 5 KB | ✔ |
-| 仓库已失效 | 仓库不存在或已设为私有 | ✔ |
+| 仓库已失效 | 仓库不存在或已设为私有（连续两次检查都查不到） | ✔ |
 | 只有数据 | 没有源代码，但有 100 KB 以上的数据或模型文件 | |
-| 已开源 | 源代码加起来不少于 5 KB | |
+| 已开源 | 源代码加起来不少于 5 KB（项目主页模板里的前端库不算） | |
+
+<!-- thresholds:start -->
+把“已开源”的代码量阈值换成别的值，未兑现比例的变化（每天自动更新）：
+
+| 会议年份 | 1 KB | 5 KB（采用） | 20 KB |
+|---|---:|---:|---:|
+| 2024 | 5.7% | 6.0% | 8.4% |
+| 2025 | 6.0% | 6.3% | 8.7% |
+| 2026 | 6.5% | 6.6% | 8.4% |
+| **合计** | **6.0%** | **6.3%** | **8.5%** |
+<!-- thresholds:end -->
 
 定稿里还是匿名评审链接、或者只说会开源却没给链接的论文，网站上会列出来，但不计入比例。
 
@@ -117,7 +134,7 @@
 
 - **已经上传了代码？** 什么都不用做。下一次每日检查（北京时间 10:17 左右）会发现，网站随之更新。
 - **代码在其他分支？** 默认分支没有代码时，我们也会检查其他分支（`gh-pages` 这类网页分支除外），网站上会直接链接到有代码的分支。
-- **代码在别的地方？** 比如在 Hugging Face，或者我们找错了仓库，请[告诉我们](https://github.com/Calvin1989/still-coming-soon/issues/new?template=wrong-entry.yml)。更正记在 [`data/overrides.jsonl`](data/overrides.jsonl) 里，每天重新检查也不会被覆盖，网站上的条目会链接到你的 issue。
+- **代码在别的地方？** 比如在 Hugging Face，或者我们找错了仓库，请点论文条目里的 **“这条有误？告诉我们”**，会打开一个已经填好论文的 issue；也可以[直接提](https://github.com/Calvin1989/still-coming-soon/issues/new?template=wrong-entry.yml)。更正记在 [`data/overrides.jsonl`](data/overrides.jsonl) 里，每天重新检查也不会被覆盖，网站上的条目会链接到你的 issue。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 网站不显示作者姓名。仓库为空可能有各种正当原因，我们关心的是整体情况，不是某一篇论文。
 
@@ -132,7 +149,7 @@
 | `data/links/<venue>.jsonl` | 每篇论文自己的仓库，以及给出链接的那句话 |
 | `data/snapshots/<venue>.jsonl` | 每个仓库最近一次的检查结果 |
 | `data/schedule.json` | 自动获取的会议日期 |
-| `data/overrides.jsonl` | 人工更正，每条对应一个 issue（格式见 [`pipeline/scs/overrides.py`](pipeline/scs/overrides.py)） |
+| `data/overrides.jsonl` | 人工更正，每条写明依据，来自 issue 的附上 issue 编号（格式见 [`pipeline/scs/overrides.py`](pipeline/scs/overrides.py)） |
 | `data/events/<venue>.jsonl` | 作者带来的每一次状态变化（有新提交、仓库出现或消失）及日期 |
 
 网站上还有每天更新的现成文件：
@@ -145,9 +162,9 @@
 
 ```mermaid
 flowchart LR
-  A["arXiv API<br/>录用论文"] --> B["arXiv HTML<br/>论文全文"]
+  A["arXiv OAI-PMH<br/>录用论文"] --> B["arXiv HTML<br/>论文全文"]
   B --> C["论文自己的<br/>GitHub 链接"]
-  C --> D["每天 git 浅克隆<br/>检查仓库"]
+  C --> D["git 浅克隆<br/>检查仓库"]
   D --> E["判定状态"]
   E --> F["网站"]
 ```
@@ -155,7 +172,7 @@ flowchart LR
 1. **找论文**（每月）：通过 arXiv 的 OAI-PMH 接口，拉取上次以来更新过的计算机类论文，留下备注里写了被会议录用的，比如 `Accepted at ICLR 2025`。workshop 论文和“under review”的论文会被排除。
 2. **读全文**（每月）：读 arXiv 的 HTML 版，靠它的结构区分摘要、脚注和参考文献。
 3. **找自己的仓库**（每天）：根据链接出现的位置和所在的句子判断。
-4. **检查仓库**（每天）：`git clone --depth 1` 不检出文件，只列出最新一次提交里的文件，不消耗 GitHub API 配额。
+4. **检查仓库**：`git clone --depth 1` 不检出文件，只列出最新一次提交里的文件，不消耗 GitHub API 配额。还没有代码的仓库每天查，已有代码的每 7 天查一次（分散到一周的每一天）。默认分支没有代码时也查其他分支。连续两次查不到才算仓库已失效；一次检查里大批仓库同时出错，就当作 GitHub 故障，当天不保存也不部署。
 5. **生成网站**（每天）：生成静态页面，部署到 GitHub Pages。
 
 新会议会自动加入：每天从 [ccfddl/ccf-deadlines](https://github.com/ccfddl/ccf-deadlines) 读取会议日期，某个会议公布新一届的日期后，就照着上一届的设置改年份加进来。
@@ -207,6 +224,8 @@ arXiv 开放批量获取元数据的接口（OAI-PMH），每篇论文还有结�
 </details>
 
 ## 引用
+
+GitHub 仓库页面上的 **Cite this repository** 按钮用的是 [`CITATION.cff`](CITATION.cff)。也可以用：
 
 ```bibtex
 @misc{stillcomingsoon2026,

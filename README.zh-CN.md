@@ -27,31 +27,31 @@
 ## 发现了什么
 
 <!-- stats:start -->
-我们在 arXiv 上找到了 NeurIPS、ICLR、ICML、CVPR、ICCV、ECCV、ACL、EMNLP、AAAI、IJCAI、ACM MM 在 2024–2026 年共 27 届会议的 **32,002 篇录用论文**，其中 **17,752 篇**给了自己的 GitHub 仓库。
+我们在 arXiv 上找到了 NeurIPS、ICLR、ICML、CVPR、ICCV、ECCV、ACL、EMNLP、AAAI、IJCAI、ACM MM 在 2024–2026 年共 27 届会议的 **32,002 篇录用论文**，其中 **18,415 篇**给了自己的 GitHub 仓库。
 
 这些论文是官方录用论文中在 arXiv 备注里写明了会议名的那部分，约占 44%（各会议 21%–67%，见下面的详细数字）。没找到的论文情况可能不同，比如愿意在 arXiv 上注明会议的作者也许更愿意开源，那样下面的未兑现比例会偏低；覆盖率最低的 ACM MM、IJCAI 受这一点的影响最大。
 
-- **1,124 个仓库至今没有代码**：要么是空的，要么只有几行，要么已经删了。其中 753 个已经等了一年以上。
-- **时间久了，比例也只降一点。** 同一个会议的最早一届和最近一届相比，10 个会议里有 8 个是最早那届更低，但差别都在误差范围内（95% 置信区间重叠），例如 ICLR 2024 年 3.5%、2025 年 3.9%、2026 年 3.6%。会后几个月还没放出来的代码，之后补上的不多。这是不同届论文之间的比较，不是对同一批论文的跟踪。
-- **大多数论文没说“即将开源”。** 这 1,124 篇里只有 118 篇写的是“代码将会公开”，其余的都把链接写成了代码所在的位置。
-- **各会议差别很大。** NeurIPS、ICLR、ICML 在 3%–5%；AAAI、EMNLP、IJCAI、ECCV、ACM MM 最高到 10%–13%。
+- **1,150 个仓库至今没有代码**：要么是空的，要么只有几行，要么已经删了。其中 744 个已经等了一年以上。
+- **时间久了，比例也只降一点。** 同一个会议的最早一届和最近一届相比，10 个会议里有 8 个是最早那届更低，但差别都在误差范围内（95% 置信区间重叠），例如 ICLR 2024 年 3.5%、2025 年 3.8%、2026 年 3.6%。会后几个月还没放出来的代码，之后补上的不多。这是不同届论文之间的比较，不是对同一批论文的跟踪。
+- **大多数论文没说“即将开源”。** 这 1,150 篇里只有 117 篇写的是“代码将会公开”，其余的都把链接写成了代码所在的位置。
+- **各会议差别很大。** NeurIPS、ICLR、ICML 在 3%–5%；ICCV、EMNLP、IJCAI、ECCV、ACM MM 最高到 8%–12%。
 
 给了自己仓库、但仓库里至今没有代码的比例（2026-12-19，每天自动更新）：
 
 | 会议 | 2024 | 2025 | 2026 |
 |---|---:|---:|---:|
-| NeurIPS | 3.5% | 3.7% | 3 月 6 日上线 |
-| ICLR | 3.5% | 3.9% | 3.6% |
+| NeurIPS | 3.3% | 3.6% | 3 月 6 日上线 |
+| ICLR | 3.5% | 3.8% | 3.6% |
 | ICML | 3.2% | 3.7% | 5.3% |
-| CVPR | 5.7% | 7.6% | 9.0% |
+| CVPR | 5.7% | 7.5% | 9.0% |
 | ICCV | – | 8.1% | – |
-| ECCV | 10.4% | – | 10.7% |
-| ACL | 8.8% | 7.5% | 7.2% |
-| EMNLP | 9.1% | 10.2% | 1 月 22 日上线 |
-| AAAI | 6.6% | 10.4% | 8.4% |
+| ECCV | 10.1% | – | 10.5% |
+| ACL | 8.5% | 7.0% | 6.6% |
+| EMNLP | 8.5% | 9.9% | 1 月 22 日上线 |
+| AAAI | 6.6% | 8.4% | 8.6% |
 | IJCAI | 6.4% | 12.5% | 11.5% |
-| ACM MM | 13.2% | 9.8% | 2 月 8 日上线 |
-| **合计** | **6.1%** | **6.3%** | **6.6%** |
+| ACM MM | 12.5% | 9.8% | 2 月 8 日上线 |
+| **合计** | **5.9%** | **6.1%** | **6.7%** |
 
 每个会议开幕 90 天后才上线，给作者留出整理代码的时间。[网站](https://calvin1989.github.io/still-coming-soon/zh/)上是每天更新的数字，以及背后的每一篇论文。
 
@@ -62,31 +62,31 @@
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | ICLR 2026 | [5,355](https://blog.iclr.cc/2026/03/31/a-retrospective-on-the) | 2,097 | 39.2% | 1,295 | 34 | 1 | 12 | 47 (3.6%) | 2.7–4.8% |
 | ICML 2026 | [6,352](https://aip.riken.jp/news/icml2026/) | 2,607 | 41.0% | 1,490 | 58 | 1 | 20 | 79 (5.3%) | 4.3–6.6% |
-| ACL 2026 | [2,296](https://aclanthology.org/2026.acl-short.0.pdf) | 1,047 | 45.6% | 683 | 34 | 2 | 13 | 49 (7.2%) | 5.5–9.4% |
-| AAAI 2026 | [4,167](https://aip.riken.jp/news/aaai26) | 1,570 | 37.7% | 442 | 25 | 1 | 11 | 37 (8.4%) | 6.1–11.3% |
+| ACL 2026 | [2,296](https://aclanthology.org/2026.acl-short.0.pdf) | 1,047 | 45.6% | 682 | 33 | 1 | 11 | 45 (6.6%) | 5.0–8.7% |
+| AAAI 2026 | [4,167](https://aip.riken.jp/news/aaai26) | 1,570 | 37.7% | 908 | 67 | 0 | 11 | 78 (8.6%) | 6.9–10.6% |
 | CVPR 2026 | [4,089](https://cvpr.thecvf.com/Conferences/2026/News/Closing) | 1,933 | 47.3% | 897 | 70 | 2 | 9 | 81 (9.0%) | 7.3–11.1% |
-| ECCV 2026 | [2,883](https://ami.kaist.ac.kr/383fdae6-c854-80d9-b502-c3bc8667f84c) | 1,235 | 42.8% | 506 | 46 | 1 | 7 | 54 (10.7%) | 8.3–13.7% |
+| ECCV 2026 | [2,883](https://ami.kaist.ac.kr/383fdae6-c854-80d9-b502-c3bc8667f84c) | 1,235 | 42.8% | 506 | 46 | 0 | 7 | 53 (10.5%) | 8.1–13.4% |
 | IJCAI 2026 | [713](https://www.bohrium.com/en/blog/ijcai-2026/) | 187 | 26.2% | 96 | 5 | 0 | 6 | 11 (11.5%) | 6.5–19.4% |
-| NeurIPS 2025 | [5,290](https://media.neurips.cc/Conferences/NeurIPS2025/press/NeurIPS2025-Fact_Sheet.pdf) | 2,350 | 44.4% | 1,409 | 37 | 1 | 14 | 52 (3.7%) | 2.8–4.8% |
+| NeurIPS 2025 | [5,290](https://media.neurips.cc/Conferences/NeurIPS2025/press/NeurIPS2025-Fact_Sheet.pdf) | 2,350 | 44.4% | 1,409 | 37 | 1 | 13 | 51 (3.6%) | 2.8–4.7% |
 | ICML 2025 | [3,260](https://en.wikipedia.org/wiki/International_Conference_on_Machine_Learning) | 1,321 | 40.5% | 784 | 21 | 1 | 7 | 29 (3.7%) | 2.6–5.3% |
-| ICLR 2025 | [3,704](https://media.iclr.cc/Conferences/ICLR2025/ICLR2025_Fact_Sheet.pdf) | 1,626 | 43.9% | 1,020 | 23 | 5 | 12 | 40 (3.9%) | 2.9–5.3% |
-| ACL 2025 | [1,699](https://www.aclweb.org/adminwiki/index.php/2025Q3_Reports:_General_Chair) | 947 | 55.7% | 613 | 35 | 5 | 6 | 46 (7.5%) | 5.7–9.9% |
-| CVPR 2025 | [2,878](https://voxel51.com/blog/opening-remarks-from-cvpr-2025) | 1,395 | 48.5% | 655 | 38 | 6 | 6 | 50 (7.6%) | 5.8–9.9% |
+| ICLR 2025 | [3,704](https://media.iclr.cc/Conferences/ICLR2025/ICLR2025_Fact_Sheet.pdf) | 1,626 | 43.9% | 1,020 | 23 | 4 | 12 | 39 (3.8%) | 2.8–5.2% |
+| ACL 2025 | [1,699](https://www.aclweb.org/adminwiki/index.php/2025Q3_Reports:_General_Chair) | 947 | 55.7% | 613 | 35 | 2 | 6 | 43 (7.0%) | 5.2–9.3% |
+| CVPR 2025 | [2,878](https://voxel51.com/blog/opening-remarks-from-cvpr-2025) | 1,395 | 48.5% | 655 | 38 | 5 | 6 | 49 (7.5%) | 5.7–9.8% |
 | ICCV 2025 | [2,698](https://myhuiban.com/conference/109?page=5) | 1,198 | 44.4% | 595 | 38 | 1 | 9 | 48 (8.1%) | 6.1–10.5% |
+| AAAI 2025 | [3,032](https://hub.baai.ac.cn/view/43878) | 1,205 | 39.7% | 678 | 46 | 3 | 8 | 57 (8.4%) | 6.5–10.7% |
 | ACM MM 2025 | [1,250](https://dl.acm.org/doi/proceedings/10.1145/3746027) | 293 | 23.4% | 153 | 12 | 0 | 3 | 15 (9.8%) | 6.0–15.5% |
-| EMNLP 2025 | [1,809](https://aclanthology.org/2026.acl-long.2189.pdf) | 926 | 51.2% | 607 | 50 | 4 | 8 | 62 (10.2%) | 8.0–12.9% |
-| AAAI 2025 | [3,032](https://hub.baai.ac.cn/view/43878) | 1,205 | 39.7% | 480 | 36 | 5 | 9 | 50 (10.4%) | 8.0–13.5% |
+| EMNLP 2025 | [1,809](https://aclanthology.org/2026.acl-long.2189.pdf) | 926 | 51.2% | 607 | 50 | 2 | 8 | 60 (9.9%) | 7.8–12.5% |
 | IJCAI 2025 | [1,042](https://myhuiban.com/conference/405?lang=zh_cn) | 299 | 28.7% | 144 | 13 | 1 | 4 | 18 (12.5%) | 8.1–18.9% |
 | ICML 2024 | [2,609](https://ideas-ncbr.pl/en/?p=23518) | 1,131 | 43.3% | 685 | 15 | 0 | 7 | 22 (3.2%) | 2.1–4.8% |
-| NeurIPS 2024 | [4,037](https://media.neurips.cc/Conferences/NeurIPS2024/NeurIPS2024-Fact_Sheet.pdf) | 2,001 | 49.6% | 1,293 | 35 | 4 | 6 | 45 (3.5%) | 2.6–4.6% |
+| NeurIPS 2024 | [4,037](https://media.neurips.cc/Conferences/NeurIPS2024/NeurIPS2024-Fact_Sheet.pdf) | 2,001 | 49.6% | 1,293 | 35 | 2 | 6 | 43 (3.3%) | 2.5–4.4% |
 | ICLR 2024 | [2,260](https://legacy.papercopilot.com/statistics/iclr-statistics/) | 1,071 | 47.4% | 679 | 13 | 2 | 9 | 24 (3.5%) | 2.4–5.2% |
 | CVPR 2024 | [2,719](https://www.computer.org/press-room/cvpr-ai-and-computer-vision-research) | 1,418 | 52.2% | 741 | 27 | 6 | 9 | 42 (5.7%) | 4.2–7.6% |
 | IJCAI 2024 | [791](https://news.sina.cn/ai/2024-08-10/detail-incieihv9479458.d.html) | 282 | 35.7% | 140 | 8 | 0 | 1 | 9 (6.4%) | 3.4–11.8% |
 | AAAI 2024 | [2,342](https://papercopilot.com/venue-overview/aaai-2024-venue-overview/) | 977 | 41.7% | 516 | 21 | 2 | 11 | 34 (6.6%) | 4.8–9.1% |
-| ACL 2024 | [940](https://papercopilot.com/venue-overview/acl-2024-venue-overview/) | 631 | 67.1% | 468 | 27 | 3 | 11 | 41 (8.8%) | 6.5–11.7% |
-| EMNLP 2024 | [1,271](https://www.aalto.fi/en/news/aalto-computer-scientists-in-emnlp-2024) | 719 | 56.6% | 496 | 31 | 5 | 9 | 45 (9.1%) | 6.8–11.9% |
-| ECCV 2024 | [2,395](https://legacy.papercopilot.com/statistics/eccv-statistics/) | 1,293 | 54.0% | 713 | 65 | 3 | 6 | 74 (10.4%) | 8.3–12.8% |
-| ACM MM 2024 | [1,150](https://ir.cwi.nl/pub/34576/34576.pdf) | 243 | 21.1% | 152 | 13 | 2 | 5 | 20 (13.2%) | 8.7–19.5% |
+| EMNLP 2024 | [1,271](https://www.aalto.fi/en/news/aalto-computer-scientists-in-emnlp-2024) | 719 | 56.6% | 496 | 31 | 2 | 9 | 42 (8.5%) | 6.3–11.2% |
+| ACL 2024 | [940](https://papercopilot.com/venue-overview/acl-2024-venue-overview/) | 631 | 67.1% | 468 | 27 | 2 | 11 | 40 (8.5%) | 6.3–11.4% |
+| ECCV 2024 | [2,395](https://legacy.papercopilot.com/statistics/eccv-statistics/) | 1,293 | 54.0% | 713 | 65 | 2 | 5 | 72 (10.1%) | 8.1–12.5% |
+| ACM MM 2024 | [1,150](https://ir.cwi.nl/pub/34576/34576.pdf) | 243 | 21.1% | 152 | 13 | 1 | 5 | 19 (12.5%) | 8.2–18.7% |
 
 “官方录用”只算主会（不含 Findings、workshop 等），点数字可以看来源；arXiv 备注里的会议名不总能分清主会和其他 track，所以覆盖率是近似值。“95% 区间”按二项分布计算，只反映随机波动，不包括覆盖率（只看 arXiv 上的论文）和链接抽取带来的偏差。
 
@@ -112,10 +112,10 @@
 
 | 会议年份 | 1 KB | 5 KB（采用） | 20 KB |
 |---|---:|---:|---:|
-| 2024 | 5.7% | 6.1% | 8.4% |
-| 2025 | 6.0% | 6.3% | 8.7% |
-| 2026 | 6.5% | 6.6% | 8.4% |
-| **合计** | **6.0%** | **6.3%** | **8.5%** |
+| 2024 | 5.7% | 5.9% | 7.4% |
+| 2025 | 5.9% | 6.1% | 7.6% |
+| 2026 | 6.7% | 6.7% | 7.9% |
+| **合计** | **6.1%** | **6.2%** | **7.6%** |
 <!-- thresholds:end -->
 
 定稿里还是匿名评审链接、或者只说会开源却没给链接的论文，网站上会列出来，但不计入比例。

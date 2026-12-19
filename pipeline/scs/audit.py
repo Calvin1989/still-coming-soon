@@ -167,7 +167,44 @@ def score(rows: list[dict[str, str]]) -> dict[str, Any]:
     return {"done": len(done), "total": len(rows), "links": links, "status": status}
 
 
-def report(s: dict[str, Any]) -> str:
+OK_MARKS = {"对", "ok", "yes", "y", "true"}
+
+
+def verify_stats(rows: list[dict[str, str]]) -> dict[str, int]:
+    """统计 verify.csv 的复核进度和通过数。"""
+    done = [r for r in rows if r.get("ok", "").strip()]
+    ok = sum(1 for r in done if r["ok"].strip().lower() in OK_MARKS)
+    return {"total": len(rows), "done": len(done), "ok": ok, "wrong": len(done) - ok}
+
+
+def summary(
+    sample_rows: list[dict[str, str]],
+    verify_rows: list[dict[str, str]] | None = None,
+) -> dict[str, Any]:
+    """供 README 自动生成的结构化抽查结果。"""
+    s = score(sample_rows)
+    links, status = s["links"], s["status"]
+    found = links["same"] + links["different"] + links["extra"]
+    exists = links["same"] + links["different"] + links["missed"]
+    flagged_ok = status[("flagged", "right")] + status[("flagged", "later")]
+    flagged_same = flagged_ok + status[("flagged", "wrong")]
+    flagged_all = flagged_same + status[("flagged", "repo")]
+    return {
+        "sample_done": s["done"],
+        "sample_total": s["total"],
+        "precision": (links["same"], found),
+        "recall": (links["same"], exists),
+        "flagged_ppv": (flagged_ok, flagged_all),
+        "flagged_ppv_same_repo": (flagged_ok, flagged_same),
+        "verify": (
+            verify_stats(verify_rows)
+            if verify_rows is not None
+            else {"total": 0, "done": 0, "ok": 0, "wrong": 0}
+        ),
+    }
+
+
+def report(s: dict[str, Any], verify_rows: list[dict[str, str]] | None = None) -> str:
     links, status = s["links"], s["status"]
     found = links["same"] + links["different"] + links["extra"]
     exists = links["same"] + links["different"] + links["missed"]
@@ -191,4 +228,13 @@ def report(s: dict[str, Any]) -> str:
         f"  random 层，判断一致 {status[('random', 'right')]}，不一致 {status[('random', 'wrong')]}"
         f"，后补 {status[('random', 'later')]}",
     ]
+    if verify_rows is not None:
+        v = verify_stats(verify_rows)
+        lines.extend(
+            [
+                "",
+                f"人工复核（verify.csv）：已核对 {v['done']} / {v['total']} 行，"
+                f"同意 {v['ok']}，不同意 {v['wrong']}",
+            ]
+        )
     return "\n".join(lines)

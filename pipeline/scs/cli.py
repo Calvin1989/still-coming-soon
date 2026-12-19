@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import re
 import time
 from collections import Counter
@@ -23,7 +24,7 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-from scs import audit, config, events, harvest, overrides, readme, schedule, store
+from scs import audit, config, events, harvest, overrides, readme, release_time, schedule, store
 from scs.build import build_venue, code_dir
 from scs.classify import bytes_of, classify
 from scs.links import fallback_repos, resolve
@@ -308,6 +309,12 @@ def cmd_readme(args: argparse.Namespace, cfg: config.Config) -> None:
         text = readme.replace_block(
             text, readme.threshold_block(sites, lang, cfg.classify.min_code_bytes)
         )
+        sample_path = store.DATA_DIR / "audit" / "sample.csv"
+        verify_path = store.DATA_DIR / "audit" / "verify.csv"
+        if readme.A_START in text and sample_path.exists() and verify_path.exists():
+            a_sum = audit.summary(audit.read_csv(sample_path), audit.read_csv(verify_path))
+            if a_sum["verify"]["total"] and a_sum["verify"]["done"] == a_sum["verify"]["total"]:
+                text = readme.replace_block(text, readme.audit_block(a_sum, lang))
         path.write_text(text, encoding="utf-8", newline="\n")
     print(f"readme: 更新了 {len(sites)} 个会议的数字")
 
@@ -325,7 +332,75 @@ def cmd_audit_sample(args: argparse.Namespace, cfg: config.Config) -> None:
 
 def cmd_audit_score(args: argparse.Namespace, cfg: config.Config) -> None:
     """把标注好的 CSV 和程序结果对比，打印准确率。"""
-    print(audit.report(audit.score(audit.read_csv(args.file))))
+    verify_path = args.file.with_name("verify.csv")
+    verify_rows = audit.read_csv(verify_path) if verify_path.exists() else None
+    print(audit.report(audit.score(audit.read_csv(args.file)), verify_rows))
+
+
+def _release_observations(venue: str, cfg: config.Config, rt_path: Path) -> list[tuple[int, bool]]:
+    vcfg = cfg.venues[venue]
+    cached = {
+        r["repo"].lower(): r
+        for r in (store.read_jsonl(rt_path) if rt_path.exists() else [])
+        if not r.get("error")
+    }
+    snaps = {s.repo.lower(): s for s in store.load_snapshots(venue)}
+    obs: list[tuple[int, bool]] = []
+    for link in store.load_links(venue):
+        snap = snaps.get(link.repo.lower())
+        if snap is None:
+            continue
+        status = classify(snap, cfg.classify).status
+        if status == Status.RELEASED:
+            rec = cached.get(link.repo.lower())
+            if rec and rec.get("first_code"):
+                days = release_time.days_since_conference(vcfg.conference_date, rec["first_code"])
+                obs.append((days, True))
+        elif status in (Status.EMPTY, Status.PARTIAL, Status.GONE):
+            checked = snap.checked_at[:10] or date.today().isoformat()
+            days = release_time.days_since_conference(vcfg.conference_date, checked)
+            obs.append((max(days, 0), False))
+    return obs
+
+
+def cmd_release_time(args: argparse.Namespace, cfg: config.Config) -> None:
+    """用 treeless clone 回溯首次代码提交日期，或输出 Kaplan-Meier 兑现曲线。"""
+    rt_dir = store.DATA_DIR / "release_times"
+    if args.report:
+        venues = [args.venue] if args.venue else sorted(p.stem for p in rt_dir.glob("*.jsonl"))
+        obs: list[tuple[int, bool]] = []
+        for v in venues:
+            path = args.out if (args.venue and args.out) else rt_dir / f"{v}.jsonl"
+            if v in cfg.venues and store.path_for("snapshots", v).exists():
+                obs.extend(_release_observations(v, cfg, path))
+        print(release_time.format_report(obs))
+        return
+    if not args.venue:
+        raise SystemExit("release-time: 抓取模式需要指定 --venue")
+    out = args.out or (rt_dir / f"{args.venue}.jsonl")
+    existing = {r["repo"].lower(): r for r in (store.read_jsonl(out) if out.exists() else [])}
+    snaps = store.load_snapshots(args.venue)
+    targets = [
+        (s.repo, s.branch)
+        for s in snaps
+        if classify(s, cfg.classify).status == Status.RELEASED
+        and (s.repo.lower() not in existing or existing[s.repo.lower()].get("error"))
+    ]
+    if args.sample and len(targets) > args.sample:
+        rng = random.Random(args.seed)
+        targets = rng.sample(targets, args.sample)
+    if args.limit is not None:
+        targets = targets[: args.limit]
+    print(f"release-time: {args.venue} 需要抓取 {len(targets)} 个仓库（已有 {len(existing)} 个）")
+    if targets:
+        fresh = release_time.fetch_many(targets, cfg.probe, cfg.classify.code_extensions)
+        for r in fresh:
+            existing[r["repo"].lower()] = r
+        rows = [existing[k] for k in sorted(existing)]
+        store.write_jsonl(out, rows)
+        errs = sum(1 for r in fresh if r.get("error"))
+        found = sum(1 for r in fresh if r.get("first_code"))
+        print(f"release-time: 完成 {len(fresh)} 个（找到代码日期 {found} 个，出错 {errs} 个）")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -363,6 +438,13 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--seed", type=int, default=20261217)
     p = sub.add_parser("audit-score")
     p.add_argument("--file", type=Path, default=store.DATA_DIR / "audit" / "sample.csv")
+    p = sub.add_parser("release-time")
+    p.add_argument("--venue", default=None)
+    p.add_argument("--limit", type=int, default=None, help="最多抓取 N 个仓库")
+    p.add_argument("--sample", type=int, default=None, help="随机抽样 N 个已开源仓库")
+    p.add_argument("--seed", type=int, default=20261219)
+    p.add_argument("--report", action="store_true", help="从已有记录输出 Kaplan-Meier 报告")
+    p.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
     cfg = config.load()
     commands = {
@@ -378,5 +460,6 @@ def main(argv: list[str] | None = None) -> None:
         "readme": cmd_readme,
         "audit-sample": cmd_audit_sample,
         "audit-score": cmd_audit_score,
+        "release-time": cmd_release_time,
     }
     commands[args.command](args, cfg)

@@ -1,0 +1,79 @@
+# 手动触发：用 treeless git clone 回溯各会议已开源仓库的首次代码提交日期。
+# 结果存到 data/release_times/<venue>.jsonl，供 Kaplan-Meier Time-to-Release 分析使用。
+name: release-time
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Optional max uncached repos per venue (leave blank for all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      venues: ${{ steps.list.outputs.venues }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - id: list
+        working-directory: pipeline
+        run: echo "venues=$(python -m scs venues --when due --with-data --json)" >> "$GITHUB_OUTPUT"
+
+  backfill:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        venue: ${{ fromJSON(needs.plan.outputs.venues) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Fetch first code commit dates
+        working-directory: pipeline
+        run: |
+          args=(--venue "${{ matrix.venue }}")
+          if [ -n "${{ inputs.limit }}" ]; then args+=(--limit "${{ inputs.limit }}"); fi
+          python -m scs release-time "${args[@]}"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rt-${{ matrix.venue }}
+          path: data/release_times/${{ matrix.venue }}.jsonl
+          if-no-files-found: ignore
+          retention-days: 7
+
+  finish:
+    needs: backfill
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: rt-*
+          path: data/release_times
+          merge-multiple: true
+      - name: Commit data and print report
+        run: |
+          cd pipeline
+          python -m scs release-time --report || true
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/release_times
+          git diff --cached --quiet && exit 0
+          git commit -m "data: backfill release times $(date -u +%F)"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep $((i * 15)); done
+          exit 1

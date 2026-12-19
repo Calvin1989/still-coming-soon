@@ -94,3 +94,14 @@ def test_score_counts_links_and_status():
     assert "1/3 = 33%" in text  # 链接准确率：找到 3 个，对 1 个
     assert "2/4 = 50%" in text  # flagged：对 1 + 后补 1，共 4
     assert "2/5 = 40%" in text  # 连同找错仓库的一起算
+
+    verify = [{"ok": "对"}, {"ok": "不对"}, {"ok": ""}]
+    assert audit.verify_stats(verify) == {"total": 3, "done": 2, "ok": 1, "wrong": 1}
+    sum_ = audit.summary(rows, verify)
+    assert sum_["precision"] == (1, 3)
+    assert sum_["recall"] == (1, 3)
+    assert sum_["flagged_ppv"] == (2, 5)
+    assert sum_["flagged_ppv_same_repo"] == (2, 4)
+    assert sum_["verify"] == {"total": 3, "done": 2, "ok": 1, "wrong": 1}
+    report_with_v = audit.report(s, verify)
+    assert "已核对 2 / 3 行" in report_with_v and "同意 1，不同意 1" in report_with_v

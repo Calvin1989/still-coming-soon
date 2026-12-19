@@ -18,6 +18,8 @@ from scs.render_parts import all_rows
 START, END = "<!-- stats:start -->", "<!-- stats:end -->"
 # "怎样算没兑现"一节里的阈值敏感性表
 T_START, T_END = "<!-- thresholds:start -->", "<!-- thresholds:end -->"
+# 人工复核后的抽查准确率区块
+A_START, A_END = "<!-- audit:start -->", "<!-- audit:end -->"
 # 比例表里会议的顺序；不在这里的新会议排在最后
 SERIES_ORDER = [
     "neurips",
@@ -34,6 +36,7 @@ SERIES_ORDER = [
 ]
 _BLOCK = re.compile(re.escape(START) + r".*?" + re.escape(END), re.DOTALL)
 _T_BLOCK = re.compile(re.escape(T_START) + r".*?" + re.escape(T_END), re.DOTALL)
+_A_BLOCK = re.compile(re.escape(A_START) + r".*?" + re.escape(A_END), re.DOTALL)
 _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
@@ -431,14 +434,57 @@ def threshold_block(sites: list[dict[str, Any]], lang: str, current: int = 5000)
     return f"{T_START}\n{intro}\n\n" + "\n".join(lines) + note + f"\n{T_END}"
 
 
+def _ci_pct(pair: tuple[int, int], lang: str) -> str:
+    k, n = pair
+    if not n:
+        return "–"
+    lo, hi = wilson(k, n)
+    if lang == "zh":
+        return f"{k}/{n} = {100 * k / n:.0f}%（95% 区间 {100 * lo:.0f}–{100 * hi:.0f}%）"
+    return f"{k}/{n} = {100 * k / n:.0f}% (95% CI {100 * lo:.0f}–{100 * hi:.0f}%)"
+
+
+def audit_block(s: dict[str, Any], lang: str) -> str:
+    """生成 README 里 audit 标记之间的抽查准确率区块（仅在 verify.csv 全部核完时输出数字）。"""
+    v = s["verify"]
+    if not v["total"] or v["done"] < v["total"]:
+        return f"{A_START}\n{A_END}"
+    prec = _ci_pct(s["precision"], lang)
+    rec = _ci_pct(s["recall"], lang)
+    ppv = _ci_pct(s["flagged_ppv"], lang)
+    ppv_same = _ci_pct(s["flagged_ppv_same_repo"], lang)
+    if lang == "zh":
+        text = (
+            f"人工复核抽查（[`data/audit/`](data/audit/)：{s['sample_done']} 篇独立初标，"
+            f"作者复核 `verify.csv` {v['done']}/{v['total']} 篇，同意 {v['ok']}、"
+            f"不同意 {v['wrong']}）：\n\n"
+            f"- 链接抽取准确率（`random` 层）：{prec}\n"
+            f"- 链接抽取召回率（`random` 层）：{rec}\n"
+            f"- `flagged` 层真阳性率（含找错仓库）：{ppv}；仅同仓库：{ppv_same}"
+        )
+    else:
+        text = (
+            f"Manual audit verification ([`data/audit/`](data/audit/): {s['sample_done']} "
+            f"first-pass labels, author verified {v['done']}/{v['total']} rows in "
+            f"`verify.csv` — {v['ok']} agreed, {v['wrong']} disagreed):\n\n"
+            f"- Link extraction precision (`random` stratum): {prec}\n"
+            f"- Link extraction recall (`random` stratum): {rec}\n"
+            f"- Flagged true-positive rate (incl. wrong repo): {ppv}; same repo only: {ppv_same}"
+        )
+    return f"{A_START}\n{text}\n{A_END}"
+
+
 def replace_block(readme: str, new_block: str) -> str:
     """把 README 里对应的区块（按新区块的开始标记判断是哪一个）换成新的。
 
     找不到标记时报错，免得悄悄什么都没改。
     """
-    pattern, start, end = (
-        (_T_BLOCK, T_START, T_END) if new_block.startswith(T_START) else (_BLOCK, START, END)
-    )
+    if new_block.startswith(T_START):
+        pattern, start, end = _T_BLOCK, T_START, T_END
+    elif new_block.startswith(A_START):
+        pattern, start, end = _A_BLOCK, A_START, A_END
+    else:
+        pattern, start, end = _BLOCK, START, END
     if not pattern.search(readme):
         raise ValueError(f"README 里没有 {start} … {end} 标记")
     return pattern.sub(lambda _: new_block, readme, count=1)

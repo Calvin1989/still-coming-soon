@@ -131,6 +131,26 @@ def test_threshold_block_includes_boundary_sensitivity_note():
     assert "4 unique in total" in en and "from 10.0% to 6.0%" in en
 
 
+def test_audit_block_renders_only_when_verify_complete():
+    incomplete = {
+        "sample_done": 200,
+        "precision": (72, 72),
+        "recall": (72, 75),
+        "flagged_ppv": (64, 80),
+        "flagged_ppv_same_repo": (64, 78),
+        "verify": {"total": 40, "done": 10, "ok": 10, "wrong": 0},
+    }
+    assert readme.audit_block(incomplete, "zh") == f"{readme.A_START}\n{readme.A_END}"
+
+    complete = {**incomplete, "verify": {"total": 40, "done": 40, "ok": 39, "wrong": 1}}
+    zh = readme.audit_block(complete, "zh")
+    assert "40/40 篇" in zh and "72/72 = 100%" in zh and "64/80 = 80%" in zh
+    en = readme.audit_block(complete, "en")
+    assert "40/40 rows" in en and "72/75 = 96%" in en and "95% CI" in en
+    text = f"head\n{readme.A_START}\nOLD\n{readme.A_END}\ntail\n"
+    assert "OLD" not in readme.replace_block(text, en)
+
+
 def test_coverage_uses_official_counts_and_names_lowest_conferences():
     cov = {
         "iclr2025": {"accepted": 100, "source": "https://a"},

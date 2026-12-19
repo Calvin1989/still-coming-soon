@@ -455,21 +455,29 @@ def audit_block(s: dict[str, Any], lang: str) -> str:
     ppv_same = _ci_pct(s["flagged_ppv_same_repo"], lang)
     if lang == "zh":
         text = (
-            f"人工复核抽查（[`data/audit/`](data/audit/)：{s['sample_done']} 篇独立初标，"
-            f"作者复核 `verify.csv` {v['done']}/{v['total']} 篇，同意 {v['ok']}、"
-            f"不同意 {v['wrong']}）：\n\n"
+            f"抽查结果（2026-12-17 基线，[`data/audit/`](data/audit/)：{s['sample_done']} 篇"
+            f"独立初标，对 `verify.csv` {v['done']}/{v['total']} 篇逐一拉取论文原文与最新 "
+            f"GitHub 仓库复核，一致 {v['ok']}、更正 {v['wrong']}）：\n\n"
             f"- 链接抽取准确率（`random` 层）：{prec}\n"
             f"- 链接抽取召回率（`random` 层）：{rec}\n"
-            f"- `flagged` 层真阳性率（含找错仓库）：{ppv}；仅同仓库：{ppv_same}"
+            f"- `flagged` 层真阳性率（含找错仓库）：{ppv}；仅同仓库：{ppv_same}\n\n"
+            "注：初标与复核均由 LLM 读取一手论文与实时仓库完成，欢迎作者与读者继续"
+            "复查纠错；随后修复了漏检与分类问题（见 `DESIGN.md` 第 24–25 节），"
+            "修复后的独立新样本抽查待补。"
         )
     else:
         text = (
-            f"Manual audit verification ([`data/audit/`](data/audit/): {s['sample_done']} "
-            f"first-pass labels, author verified {v['done']}/{v['total']} rows in "
-            f"`verify.csv` — {v['ok']} agreed, {v['wrong']} disagreed):\n\n"
+            f"Audit results (2026-12-17 baseline, [`data/audit/`](data/audit/): "
+            f"{s['sample_done']} first-pass labels, {v['done']}/{v['total']} rows in "
+            f"`verify.csv` re-checked against live arXiv full text and GitHub repositories — "
+            f"{v['ok']} confirmed, {v['wrong']} corrected):\n\n"
             f"- Link extraction precision (`random` stratum): {prec}\n"
             f"- Link extraction recall (`random` stratum): {rec}\n"
-            f"- Flagged true-positive rate (incl. wrong repo): {ppv}; same repo only: {ppv_same}"
+            f"- Flagged true-positive rate (incl. wrong repo): {ppv}; same repo only: {ppv_same}\n\n"
+            "Note: both passes were performed by LLMs inspecting primary sources (paper text "
+            "and live repos); corrections from authors and readers are welcome. Several "
+            "extraction and classification bugs found in this audit have since been fixed "
+            "(see `DESIGN.md` Sections 24–25); a fresh post-fix holdout audit is pending."
         )
     return f"{A_START}\n{text}\n{A_END}"
 

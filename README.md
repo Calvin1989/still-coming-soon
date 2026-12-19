@@ -116,7 +116,19 @@ How the share not delivered changes with the code-size threshold (updated daily)
 | 2025 | 5.9% | 6.1% | 7.6% |
 | 2026 | 6.7% | 6.7% | 7.9% |
 | **All** | **6.1%** | **6.2%** | **7.6%** |
+
+In addition, among the 1,150 undelivered repositories, 121 link external downloads in their README (Hugging Face, cloud drives, Zenodo, etc.) and 30 are survey or paper-list repositories (149 unique in total); excluding both lowers the overall undelivered share from 6.2% to 5.4%.
 <!-- thresholds:end -->
+
+<!-- audit:start -->
+Audit results (2026-12-17 baseline, [`data/audit/`](data/audit/): 200 first-pass labels, 40/40 rows in `verify.csv` re-checked against live arXiv full text and GitHub repositories — 39 confirmed, 1 corrected):
+
+- Link extraction precision (`random` stratum): 68/68 = 100% (95% CI 95–100%)
+- Link extraction recall (`random` stratum): 68/75 = 91% (95% CI 82–95%)
+- Flagged true-positive rate (incl. wrong repo): 61/80 = 76% (95% CI 66–84%); same repo only: 61/77 = 79% (95% CI 69–87%)
+
+Note: both passes were performed by LLMs inspecting primary sources (paper text and live repos); corrections from authors and readers are welcome. Several extraction and classification bugs found in this audit have since been fixed (see `DESIGN.md` Sections 24–25); a fresh post-fix holdout audit is pending.
+<!-- audit:end -->
 
 Papers with only an anonymous review link, or with a promise but no link, are listed on the site but not counted.
 

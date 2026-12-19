@@ -38,5 +38,6 @@
 <ul>
   <li>Only papers that mention the conference in their arXiv comment are covered: about {{coverage}}% of the officially accepted papers, between {{coverage_low}}% and {{coverage_high}}% by conference (official counts and their sources are in <a href="https://github.com/Calvin1989/still-coming-soon/blob/main/data/coverage.json">data/coverage.json</a>). The papers we did not find may differ.</li>
   <li>The full-text step depends on arXiv's HTML version, which some papers do not have.</li>
+  <li>In a 200-paper baseline audit on 2026-12-17 (<a href="https://github.com/Calvin1989/still-coming-soon/tree/main/data/audit">data/audit/</a>; 40/40 rows in <code>verify.csv</code> re-checked against live arXiv text and GitHub repositories, 39 confirmed and 1 corrected), link extraction precision was 68/68 = 100% (95% CI 95–100%), recall was 68/75 = 91% (95% CI 82–95%), and the flagged true-positive rate was 61/80 = 76% (95% CI 66–84%; same repo only: 61/77 = 79%, 95% CI 69–87%). Both passes were performed by LLMs inspecting primary sources; fixes for the common failure modes found have since landed, and a fresh post-fix holdout audit is pending.</li>
 </ul>
 </div>

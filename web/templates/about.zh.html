@@ -38,5 +38,6 @@
 <ul>
   <li>只覆盖 arXiv 备注里写了会议名的论文，约占官方录用论文的 {{coverage}}%，各会议在 {{coverage_low}}%–{{coverage_high}}% 之间（各会议的官方录用数和来源见 <a href="https://github.com/Calvin1989/still-coming-soon/blob/main/data/coverage.json">data/coverage.json</a>）。没找到的论文情况可能不同。</li>
   <li>正文分析依赖 arXiv 的 HTML 版，有些论文没有 HTML 版。</li>
+  <li>2026-12-17 的 200 篇基线抽查（<a href="https://github.com/Calvin1989/still-coming-soon/tree/main/data/audit">data/audit/</a>；<code>verify.csv</code> 40/40 条已对照实时论文原文与 GitHub 仓库复核，一致 39、更正 1）：链接抽取准确率 68/68 = 100%（95% 区间 95–100%），召回率 68/75 = 91%（95% 区间 82–95%），<code>flagged</code> 层真阳性率 61/80 = 76%（95% 区间 66–84%；仅同仓库 61/77 = 79%，95% 区间 69–87%）。两遍核查均由 LLM 读取一手来源完成；抽查发现的共性问题已修复，修复后的独立新样本抽查待补。</li>
 </ul>
 </div>

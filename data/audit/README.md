@@ -21,7 +21,10 @@
 
 第一遍由 Claude 逐篇完成，没有参考程序的结果：读每篇论文的摘要和正文里的全部链接，判断哪个是论文自己的仓库；再重新拉取仓库的文件列表和提交历史（也看了其他分支和 README），判断有没有代码。对正文里没找到仓库的论文，又直接打开其中 5 篇的 arXiv 页面复查，结论一致。
 
-第二遍由作者人工核对 `verify.csv`：Claude 和程序结论不一致的 25 篇全部核对，另随机抽 15 篇结论一致的。核对方法：点开 `paper` 看论文里给的仓库，点开 `repo` 看有没有代码，在 `ok` 列填 `对` 或 `不对`，不对的在 `why` 写一句原因。
+第二遍（2026-12-19）对 `verify.csv` 全部 40 条逐一重新核对一手证据（`data/papers` 摘要与备注、`data/fulltext` 正文/脚注/超链接、实时 GitHub 浅克隆文件列表与完整 README，以及 `ma-kjh/CMA-OoDD`、`walker-hyf/GPT-Talker`、`Trustworthy-AI-Group/TransferAttack`、`jbayrooti/mbrl-lib` 等跳转目标），在 `ok` 列填 `对` 或 `不对`、在 `why` 写明事实依据：
+
+- 40 条中 39 条确认无误，**1 条更正**（`n=159` `gskgautam/TrinityX`：README 指向作者自己的 Hugging Face 模型与 `git-disl/h3fusion` 评测代码，已将 `sample.csv` 从 `无` 改为 `在别处`）；另有 `n=50`、`n=116` 补充了最新事实说明（`n=50` README 已提供 `pip install readmepp` 与 HF 模型，`n=116` 确认 `ma-kjh/CMA-OoDD` 实存且为官方实现）。
+- 注：两遍复核均为 LLM 直接读取一手论文与实时仓库完成，欢迎作者本人抽检确认。
 
 ## 打分
 

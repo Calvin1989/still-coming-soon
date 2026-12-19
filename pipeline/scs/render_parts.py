@@ -19,7 +19,7 @@ _AVAILABILITY = re.compile(
     r"(?:made\s+)?(?:publicly\s+|freely\s+|openly\s+)?"
     r"(?:available|released|open[- ]?sourced|provided|accessible|published)"
     r"(?:\s+(?:at|in|on|via|here|soon|upon acceptance|upon publication))?"
-    r"|can\s+be\s+found(?:\s+(?:at|in|here))?|coming\s+soon|(?<![\w])(?:code|project)\s*:",
+    r"|can\s+be\s+found(?:\s+(?:at|in|here))?|coming\s+soon|(?<![\w])(?:code|project)\s*[:—–]",
     re.IGNORECASE,
 )
 

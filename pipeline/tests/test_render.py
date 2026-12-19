@@ -143,6 +143,7 @@ def test_helpers():
     assert human_size(2100, "") == "2.1 KB"
     assert entry_id("arxiv:2501.00001") == "p-2501.00001"
     assert marked("Code: github.com/a/b") == "<mark>Code:</mark> github.com/a/b"
+    assert marked("Code — github.com/a/b") == "<mark>Code —</mark> github.com/a/b"
     assert marked("nothing here <b>") == "nothing here &lt;b&gt;"
 
 

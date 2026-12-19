@@ -20,7 +20,8 @@ def snap(**kw):
         (snap(ext_bytes={".md": 3_000, ".png": 900_000}), Status.EMPTY),  # 只有图片和说明
         (snap(ext_bytes={".md": 3_000, ".jsonl": 4_000_000}), Status.DATA_ONLY),  # 只有数据集
         (snap(ext_bytes={".txt": 200}), Status.EMPTY),  # 一个 requirements.txt 不算数据
-        (snap(ext_bytes={".py": 300, ".csv": 900_000}), Status.PARTIAL),  # 有一点代码优先算 partial
+        (snap(ext_bytes={".py": 300, ".csv": 900_000}), Status.DATA_ONLY),  # 数据集带小脚本
+        (snap(ext_bytes={".py": 300, ".csv": 50_000}), Status.PARTIAL),  # 数据不足阈值
         (snap(), Status.EMPTY),  # 一次提交都没有
         (RepoSnapshot("a/b", "t", exists=False), Status.GONE),
         (RepoSnapshot("a/b", "t", exists=False, misses=1), Status.UNKNOWN),  # 只查不到一次

@@ -23,10 +23,10 @@ def classify(snapshot: RepoSnapshot, cfg: ClassifyConfig) -> Verdict:
     code = bytes_of(snapshot, cfg.code_extensions)
     if code >= cfg.min_code_bytes:
         return Verdict(Status.RELEASED)
-    if code > 0:
-        status = Status.PARTIAL
-    elif bytes_of(snapshot, cfg.data_extensions) >= cfg.min_data_bytes:
+    if bytes_of(snapshot, cfg.data_extensions) >= cfg.min_data_bytes:
         status = Status.DATA_ONLY
+    elif code > 0:
+        status = Status.PARTIAL
     else:
         status = Status.EMPTY
     return Verdict(status, promise_text=find_promise(snapshot.readme, cfg.promise_phrases))

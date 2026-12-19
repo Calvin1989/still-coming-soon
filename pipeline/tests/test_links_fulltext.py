@@ -24,6 +24,7 @@ def full(*frags, status=200):
         ("Our code is available at", True),
         ("The code will be released at", True),
         ("Code:", True),
+        ("Code —", True),
         ("We make our models and data publicly available at", True),
         ("The implementation for this paper can be found at", True),
         ("We use the official implementation of DINO", False),
@@ -259,3 +260,35 @@ def test_broken_abstract_url_completed_from_body():
     body = full(("body", ["https://github.com/BreuerLabs/E-LDA"], "It can be found at: here"))
     link = resolve(paper, body)
     assert link.repo == "BreuerLabs/E-LDA" and link.sentence.endswith("github.com/BreuerLabs/E-LDA")
+
+
+def test_aaai_code_dash_link_extracted():
+    f = full(("body", [], "Code — https://github.com/joaopedromattos/MORAL"))
+    link = choose_from_fulltext(f)
+    assert link is not None and link.repo == "joaopedromattos/MORAL"
+
+
+def test_trailing_hyphen_and_underscore_preserved():
+    assert extract_repos(
+        "Code and dataset available at https://github.com/chennuriprateek/"
+        "Quanta_Video_Restoration-QUIVER-."
+    ) == ["chennuriprateek/Quanta_Video_Restoration-QUIVER-"]
+    assert extract_repos("Code: https://github.com/tommyEzreal/P-Check_, see README") == [
+        "tommyEzreal/P-Check_"
+    ]
+
+
+def test_github_io_repos_are_ignored():
+    assert extract_repos("See https://github.com/ARBORproject/arborproject.github.io") == []
+    assert extract_repos(
+        "Our code is available at https://github.com/GrumpySloths/SGS_Intrinsic.github.io"
+    ) == ["GrumpySloths/SGS_Intrinsic.github.io"]
+    f = full(
+        (
+            "abstract",
+            [],
+            "Page: https://github.com/embodied-agent-eval/embodied-agent-eval.github.io "
+            "Code: https://github.com/embodied-agent-eval/embodied-agent-eval",
+        )
+    )
+    assert choose_from_fulltext(f).repo == "embodied-agent-eval/embodied-agent-eval"

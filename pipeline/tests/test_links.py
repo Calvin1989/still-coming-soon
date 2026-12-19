@@ -79,3 +79,5 @@ def test_fallback_repos():
     assert fallback_repos(link("DISL-Lab/DREAM-ICLR-26", "DISL-Lab/BRIDGE-Benchmark")) == []
     assert fallback_repos(link("a/PRISM", "b/PRISM")) == []
     assert fallback_repos(link("lab/CODE")) == []
+    assert fallback_repos(link("lab/proj-")) == ["lab/proj"]
+    assert fallback_repos(link("lab/proj_")) == ["lab/proj"]

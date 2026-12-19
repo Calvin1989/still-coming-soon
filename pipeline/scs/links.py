@@ -63,8 +63,8 @@ _SELF_REFERENCE = [
         + _AVAILABLE,
         re.IGNORECASE,
     ),
-    # 很短的标签式写法：Code & supp.: / Code and models:
-    re.compile(r"\b(?:code|codes|implementation|project)\b.{0,15}:\s*$", re.IGNORECASE),
+    # 很短的标签式写法：Code & supp.: / Code and models: / Code —
+    re.compile(r"\b(?:code|codes|implementation|project)\b.{0,15}[:—–]\s*$", re.IGNORECASE),
     # Code to reproduce the experiments … / All code to replicate our results …
     re.compile(r"\bcodes?\s+(?:to|for)\s+(?:reproduc|replicat|run)\w*", re.IGNORECASE),
     # code for this paper / code of all the experiments in this paper
@@ -130,7 +130,7 @@ def _clean_name(name: str, following: str = "") -> str:
         name = _COLOR_TAIL.sub("", name[:glued])
     if following.startswith("://"):  # 两个网址连写："CoLeG-Mathhttps://github.com/…"
         name = _SCHEME_TAIL.sub("", name)
-    name = name.rstrip(".,;:_-")
+    name = name.rstrip(".,;:")
     if name.lower().endswith(".git"):
         name = name[:-4]
     return name
@@ -163,6 +163,7 @@ def find_repos(text: str) -> list[tuple[str, int]]:
             and owner.lower() not in _RESERVED_OWNERS
             and not _ANON_OWNER.match(owner)
             and not _PLACEHOLDER_OWNER.match(owner)
+            and name.lower() != f"{owner.lower()}.github.io"
             and not _GIST_BEFORE.search(text[max(m.start() - 8, 0) : m.start()])
         ):
             found.append((f"{owner}/{name}", m.start()))
@@ -499,4 +500,7 @@ def fallback_repos(link: RepoLink) -> list[str]:
             out.append(other)
     if m := _GLUED_TAIL.match(name):
         out.append(f"{owner}/{m.group(1)}")
+    stripped = name.rstrip("-_")
+    if stripped and stripped != name:
+        out.append(f"{owner}/{stripped}")
     return list(dict.fromkeys(out))

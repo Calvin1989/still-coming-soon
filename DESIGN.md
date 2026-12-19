@@ -410,3 +410,13 @@ CVPR 2026 一页从 2.6 万像素降到约 7 千，手机上从约 4 万降到 1
 - **纠错通道**：网站上每条未兑现和"arXiv 版本里没有仓库"的论文加了"这条有误？告诉我们"链接，点开是预填了论文链接和标题的 issue 表单。README 末尾写人工更正的条数和其中来自 issue 的条数。新增 `CONTRIBUTING.md`（怎么报错、更正怎么落到 `data/overrides.jsonl`、改判定规则要用全部数据跑一遍并逐条看差异）和 `CITATION.cff`。
 - **人工抽查**（`scs.audit`，`data/audit/`）：`audit-sample` 抽 200 篇，120 篇从全部论文随机抽（估计链接抽取的准确率和召回率），80 篇从判为未兑现的论文里抽（估计未兑现数字有多少是真的）；两层打乱顺序，程序结果放在最后几列，标的人先隐藏。`audit-score` 只算已标注的行。标注说明在 `data/audit/README.md`。结果出来后写进 README。
 - 没做：把数据移到单独分支或仓库。`data/papers` 约 52 MB，每月 harvest 时才变；每日提交只改 snapshots、site 和 events，体积增长慢，git 历史本身就是每天状态的存档。等发 Zenodo 数据集时再按版本打包。
+
+## 24. 抽查发现的四处判定规则修复（2026-12-19）
+
+根据第 23 节人工抽查（200 篇初标）暴露的共性误差，修复四处规则并同步测试：
+
+- **AAAI `Code —` 标签写法**（`links.py`、网站高亮 `render_parts.py`）：AAAI 2025/2026 官方模板生成的 `Code — https://github.com/...` 原来只认冒号不认破折号，漏掉大量官方代码链接。改为允许 `: / — / –` 后，全库新增 **665 篇**（`aaai2025` +198、`aaai2026` +466、`emnlp2026` +1），并纠正 **12 篇** AAAI 论文把别人基线/数据集误当自己仓库的情况（如 `hendrycks/test`、`teknium1/GPTeacher`、`OSU-NLP-Group/Mind2Web`）；另有 3 篇 `aaai2025` 因正文 `Code —` 优先于 API 摘要，`future` 从 `True` 变为 `False`。
+- **保留仓库名末尾的 `-` / `_`**（`links.py`）：`_clean_name` 原来会把合法的末尾连字符/下划线删掉，导致 `gone` 误判。改为只去掉句末标点 `.,;:`，同时在 `fallback_repos` 里保留去掉末尾 `-`/`_` 的备选写法。全库影响 **6 个**原本判为 `gone` 的仓库，逐一实时探测后 **6/6 均为 `released`**（代码量 65 KB–516 KB）：`Sunny-Hack/Code-for-Mamba-CAD-AAAI-2025-`、`tommyEzreal/P-Check_`、`ahan-2000/Lost-in-Translation-`、`chennuriprateek/Quanta_Video_Restoration-QUIVER-`、`Akko000/RUDDER-Residual-Update-Directed-DEcoding-Regulation-`、`bkjod/FedQS_`。
+- **排除 `<owner>/<owner>.github.io` 仓库**（`links.py`）：GitHub Pages 同名主页仓库不是代码仓库。只排除 `owner/owner.github.io` 形式（而非所有 `*.github.io`），移除 `acl2026` 的空网页仓库 `ARBORproject/arborproject.github.io`，并将 `neurips2024` 的 `embodied-agent-eval` 切换到真正的代码仓库 `embodied-agent-eval/embodied-agent-eval`（实时探测为 `released`，1.08 MB 代码），同时保留了 `cvpr2026` 的 `GrumpySloths/SGS_Intrinsic.github.io`（虽以 `.github.io` 结尾，但实际含 1.04 MB Python/CUDA 代码）。
+- **`data_only` 优先于 `partial`**（`classify.py`）：原来只要有 1 字节代码就会判成 `partial`，不会检查数据量阈值，导致数据集/基准测试仓库带一个几百字节加载脚本就被计为未兑现。改为在代码量不足 `min_code_bytes` 时先判 `data_extensions >= min_data_bytes` 为 `DATA_ONLY`。按当前 `HEAD`（`5e53deb`）快照重算，全部 27 个已上线会议共 **21 篇**从 `partial` 改为 `data_only`（未兑现数从 1,124 / 6.33% 降至 1,103 / 6.21%）；其中 `aaai2025` 的 `teknium1/GPTeacher` 在重跑 `links` 后还会进一步切到论文自己的 `sqzhang-lazy/GuidelineLLM`。
+- 本次按仓库惯例（见第 21、23 节）只改代码、测试和本文档，不手改 `data/links/` 与 `data/snapshots/`；提交推送后由 GitHub Actions 的 `daily.yml` 统一重生成链接、探测新增的约 677 个 AAAI 仓库并更新网站与 README。

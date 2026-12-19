@@ -104,7 +104,7 @@ Corrections by hand: 6 (in [`data/overrides.jsonl`](data/overrides.jsonl)), 0 of
 | Empty repository | Only a README, a license or images | ✔ |
 | A few lines of code | Some source files, under 5 KB in total | ✔ |
 | Repository gone | The repository does not exist or is private (two checks in a row) | ✔ |
-| Data only | No source files, but ≥ 100 KB of data or model files | |
+| Data only | Under 5 KB of source files, but ≥ 100 KB of data or model files | |
 | Code released | Source files add up to ≥ 5 KB (front-end libraries from project-page templates do not count) | |
 
 <!-- thresholds:start -->

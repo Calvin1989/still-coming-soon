@@ -84,6 +84,8 @@ def probe(
             snap = _inspect(repo, tmp, now, cfg, dirs=dirs)
             if score is not None and score(snap) == 0:
                 snap = _best_branch(snap, tmp, now, cfg, score)
+            if score is not None and score(snap) == 0:
+                snap = _check_submodules(snap, tmp, cfg, score)
         except subprocess.TimeoutExpired:  # 一个仓库超时不能让整次检查中断
             return RepoSnapshot(repo=repo, checked_at=now, exists=False, error="timeout")
         return snap
@@ -120,6 +122,34 @@ def _best_branch(
         if (s := score(snap)) > best_score:
             best, best_score = snap, s
     return best
+
+
+def _submodule_repos(files: dict[str, str], tree_output: str, path: str) -> list[str]:
+    """仓库含子模块且根目录有 .gitmodules 时，解析其中指向 GitHub 的仓库地址。"""
+    if not has_submodules(tree_output) or ".gitmodules" not in files:
+        return []
+    out = _git(["cat-file", "-p", files[".gitmodules"]], cwd=path)
+    if out.returncode != 0:
+        return []
+    return parse_gitmodules(out.stdout)
+
+
+def _check_submodules(
+    snap: RepoSnapshot, path: str, cfg: ProbeConfig, score: CodeScore
+) -> RepoSnapshot:
+    """父仓库没有代码时，检查其引用的 GitHub 子模块（不递归，最多 max_branches 个）。"""
+    tree = _git(["ls-tree", "-r", "HEAD"], cwd=path)
+    if tree.returncode != 0:
+        return snap
+    files = parse_tree(tree.stdout)
+    subs = [r for r in _submodule_repos(files, tree.stdout, path) if r.lower() != snap.repo.lower()]
+    for sub in subs[: cfg.max_branches]:
+        sub_snap = probe(sub, cfg, score=None)
+        if score(sub_snap) > 0:
+            return replace(
+                snap, ext_bytes=sub_snap.ext_bytes, file_count=snap.file_count + sub_snap.file_count
+            )
+    return snap
 
 
 def _inspect(
@@ -189,6 +219,34 @@ def _short(stderr: str) -> str:
 def is_not_found(stderr: str) -> bool:
     s = stderr.lower()
     return any(m in s for m in _NOT_FOUND_MARKERS)
+
+
+def has_submodules(ls_tree_output: str) -> bool:
+    """`git ls-tree -r` 输出里是否有子模块条目（160000 commit ...）。"""
+    for line in ls_tree_output.splitlines():
+        meta, _, _ = line.partition("\t")
+        parts = meta.split()
+        if len(parts) == 3 and parts[1] == "commit":
+            return True
+    return False
+
+
+_GITMODULE_URL = re.compile(
+    r"^\s*url\s*=\s*(?:https?://(?:www\.)?github\.com/|git@github\.com:)"
+    r"([A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]+?)(?:\.git)?/?\s*$",
+    re.IGNORECASE,
+)
+
+
+def parse_gitmodules(text: str) -> list[str]:
+    """从 .gitmodules 内容里提取去重后的 GitHub owner/repo 列表（保持顺序）。"""
+    seen: dict[str, str] = {}
+    for line in text.splitlines():
+        m = _GITMODULE_URL.match(line)
+        if m:
+            repo = m.group(1)
+            seen.setdefault(repo.lower(), repo)
+    return list(seen.values())
 
 
 def parse_tree(ls_tree_output: str) -> dict[str, str]:

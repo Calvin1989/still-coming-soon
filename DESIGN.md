@@ -420,3 +420,11 @@ CVPR 2026 一页从 2.6 万像素降到约 7 千，手机上从约 4 万降到 1
 - **排除 `<owner>/<owner>.github.io` 仓库**（`links.py`）：GitHub Pages 同名主页仓库不是代码仓库。只排除 `owner/owner.github.io` 形式（而非所有 `*.github.io`），移除 `acl2026` 的空网页仓库 `ARBORproject/arborproject.github.io`，并将 `neurips2024` 的 `embodied-agent-eval` 切换到真正的代码仓库 `embodied-agent-eval/embodied-agent-eval`（实时探测为 `released`，1.08 MB 代码），同时保留了 `cvpr2026` 的 `GrumpySloths/SGS_Intrinsic.github.io`（虽以 `.github.io` 结尾，但实际含 1.04 MB Python/CUDA 代码）。
 - **`data_only` 优先于 `partial`**（`classify.py`）：原来只要有 1 字节代码就会判成 `partial`，不会检查数据量阈值，导致数据集/基准测试仓库带一个几百字节加载脚本就被计为未兑现。改为在代码量不足 `min_code_bytes` 时先判 `data_extensions >= min_data_bytes` 为 `DATA_ONLY`。按当前 `HEAD`（`5e53deb`）快照重算，全部 27 个已上线会议共 **21 篇**从 `partial` 改为 `data_only`（未兑现数从 1,124 / 6.33% 降至 1,103 / 6.21%）；其中 `aaai2025` 的 `teknium1/GPTeacher` 在重跑 `links` 后还会进一步切到论文自己的 `sqzhang-lazy/GuidelineLLM`。
 - 本次按仓库惯例（见第 21、23 节）只改代码、测试和本文档，不手改 `data/links/` 与 `data/snapshots/`；提交推送后由 GitHub Actions 的 `daily.yml` 统一重生成链接、探测新增的约 677 个 AAAI 仓库并更新网站与 README。
+
+## 25. 子模块检测与边界敏感性统计（2026-12-19）
+
+继续处理第 23 节抽查里剩下的两类主要误判来源：
+
+- **Git 子模块检测**（`probe.py`）：父仓库没有达到“已开源”代码量、但 `git ls-tree` 含 `160000 commit` 子模块条目且根目录有 `.gitmodules` 时，解析其中的 GitHub 仓库地址（最多 `max_branches` 个，排除自身，不递归）。若子模块达到 `min_code_bytes`，沿用父仓库的元数据并计入子模块代码量，保持快照结构和 `events.py` 完全兼容。对当前快照里 9 个含 `.gitmodules` 的未兑现仓库实时验证，**7/9 变为 `released`**：`jbayrooti/hot_gp`（1.69 MB）、`dvlab-research/GroupContrast`（4.84 MB）、`AI4Bharat/romansetu`（745 KB）、`Glasgow-AI4BioMed/RRG-BioNLP-ACL2024`（330 KB）、`lukovnikov/ClusterMark`（224 KB）、`acelych/hadaptivenet`（247 KB）、`YaoChengTang/3D-Visual-Illusion-Depth-Estimation`（419 KB）；`hxixixh/amo-release`（`partial`）和 `AhmedImtiazPrio/magnet-polarity`（`empty`）不变。
+  - 注意：极少数仓库可能把第三方库挂作子模块；当前实现按“宁可漏判、不冤枉作者”原则处理，后续如需收紧可限制仅同账号或同名子模块。
+- **边界敏感性统计**（`checklist.py`、`build.py`、`readme.py`）：新增公共辅助函数 `checklist.has_download_link`（复用 `_LINK_KINDS`，忽略 HTML 注释）和 `build.is_survey_list`（识别 `awesome`/`survey`/`paper-list`/`reading-list` 仓库或标题含 `survey` 的空仓库）。在 `build_venue` 输出 `boundary`（`external` / `survey` / 去重 `either`），并由 `readme.threshold_block` 在阈值敏感性表下方自动追加中英文说明。按当前 `HEAD`（`5e53deb`）快照重算（已含第 24 节 `data_only` 修复）：27 个已上线会议共 17,752 篇带仓库论文中未兑现 1,103 篇（6.2%），其中 README 含外部下载链接 **121 篇**、综述或论文列表 **30 篇**（去重 **149 篇**）；排除这两类后整体未兑现比例从 **6.2% 降至 5.4%**（954 篇）。同时因 `data_only` 优先于 `partial`，20 KB 阈值下的整体比例从 8.5% 降至 **7.6%**。

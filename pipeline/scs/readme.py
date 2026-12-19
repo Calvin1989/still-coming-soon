@@ -123,6 +123,7 @@ def facts(
                 "bad_old": sum(1 for r in bad if r["promised_days"] >= 365),
                 "bad_future": sum(1 for r in bad if r.get("future")),
                 "at": site.get("undelivered_at", {}),
+                "boundary": site.get("boundary", {}),
                 "accepted": coverage.get(site["venue"], {}).get("accepted", 0),
                 "source": coverage.get(site["venue"], {}).get("source", ""),
             }
@@ -156,6 +157,10 @@ def facts(
         "bad": sum(v["bad"] for v in per_venue),
         "bad_old": sum(v["bad_old"] for v in per_venue),
         "bad_future": sum(v["bad_future"] for v in per_venue),
+        "boundary": {
+            k: sum(v["boundary"].get(k, 0) for v in per_venue)
+            for k in ("external", "survey", "either")
+        },
     }
 
 
@@ -403,7 +408,27 @@ def threshold_block(sites: list[dict[str, Any]], lang: str, current: int = 5000)
         intro = "把“已开源”的代码量阈值换成别的值，未兑现比例的变化（每天自动更新）："
     else:
         intro = "How the share not delivered changes with the code-size threshold (updated daily):"
-    return f"{T_START}\n{intro}\n\n" + "\n".join(lines) + f"\n{T_END}"
+    note = ""
+    b = f["boundary"]
+    if b["either"]:
+        bad, ext, survey, either = f["bad"], b["external"], b["survey"], b["either"]
+        if lang == "zh":
+            note = (
+                f"\n\n另外，当前未兑现的 {_num(bad)} 篇里，有 {_num(ext)} 篇的仓库 README "
+                f"附有外部下载链接（Hugging Face、网盘、Zenodo 等），{_num(survey)} 篇是综述或"
+                f"论文列表仓库（合计去重 {_num(either)} 篇）；把这两类排除在外后，"
+                f"整体未兑现比例从 {_pct(bad, all_n)} 降为 {_pct(bad - either, all_n)}。"
+            )
+        else:
+            note = (
+                f"\n\nIn addition, among the {_num(bad)} undelivered repositories, "
+                f"{_num(ext)} link external downloads in their README (Hugging Face, "
+                f"cloud drives, Zenodo, etc.) and {_num(survey)} are survey or paper-list "
+                f"repositories ({_num(either)} unique in total); excluding both lowers the "
+                f"overall undelivered share from {_pct(bad, all_n)} to "
+                f"{_pct(bad - either, all_n)}."
+            )
+    return f"{T_START}\n{intro}\n\n" + "\n".join(lines) + note + f"\n{T_END}"
 
 
 def replace_block(readme: str, new_block: str) -> str:

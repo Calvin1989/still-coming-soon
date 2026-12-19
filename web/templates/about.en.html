@@ -9,12 +9,12 @@
 <p>We only include papers whose arXiv comment says they were accepted at the conference (for example “Accepted at ICLR 2025”). Workshop papers and papers “under review” are excluded.</p>
 
 <h2>How a repository is judged</h2>
-<p>We make a shallow clone of the repository and look at the files in its latest commit. When the default branch has no code, we look at the other branches too (except website branches such as gh-pages), take the one with the most code, and name it on the site. When the paper links to a project folder inside a repository that holds several projects of one team, only that folder counts.</p>
+<p>We make a shallow clone of the repository and look at the files in its latest commit. When the default branch has no code, we look at the other branches too (except website branches such as gh-pages), take the one with the most code, and name it on the site. If the repository still has no code, we also check its Git submodules listed in <code>.gitmodules</code>. When the paper links to a project folder inside a repository that holds several projects of one team, only that folder counts.</p>
 <table>
   <tr><th>Status</th><th>Rule</th></tr>
   <tr><td>Code released</td><td>Source files (.py, .ipynb, .cpp, .cu, .js, …) add up to at least 5 KB. Front-end libraries copied in from project-page templates (jquery, bulma, …) and minified .min.js files do not count as code.</td></tr>
   <tr><td>A few lines of code</td><td>Some source files, but less than 5 KB.</td></tr>
-  <tr><td>Data only</td><td>No source files, but at least 100 KB of data or model files (.json, .csv, .pt, .safetensors, …). Common for benchmark papers.</td></tr>
+  <tr><td>Data only</td><td>Less than 5 KB of source files, but at least 100 KB of data or model files (.json, .csv, .pt, .safetensors, …). Common for benchmark papers.</td></tr>
   <tr><td>Empty repository</td><td>No source files and no meaningful data: only a README, a license or images.</td></tr>
   <tr><td>Repository gone</td><td>The repository does not exist or is private. Two checks in a row must fail to find it, so a short GitHub outage is not mistaken for a missing repository.</td></tr>
   <tr><td>No repository in the arXiv version</td><td>The arXiv version says code will be released but gives no repository link, or links only to an anonymous review copy (anonymous.4open.science). Code hosted outside GitHub may be missed; please tell us.</td></tr>

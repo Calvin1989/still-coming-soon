@@ -121,6 +121,16 @@ def test_threshold_block():
     assert "OLD-TABLE" not in out and f"{readme.START}\nx\n{readme.END}" in out
 
 
+def test_threshold_block_includes_boundary_sensitivity_note():
+    s = edition("iclr2025", "ICLR 2025", 2025, 10, 100)
+    s["undelivered_at"] = {"1000": 9, "5000": 10, "20000": 15}
+    s["boundary"] = {"external": 3, "survey": 2, "either": 4}
+    zh = readme.threshold_block([s], "zh")
+    assert "外部下载链接" in zh and "去重 4 篇" in zh and "10.0% 降为 6.0%" in zh
+    en = readme.threshold_block([s], "en")
+    assert "4 unique in total" in en and "from 10.0% to 6.0%" in en
+
+
 def test_coverage_uses_official_counts_and_names_lowest_conferences():
     cov = {
         "iclr2025": {"accepted": 100, "source": "https://a"},

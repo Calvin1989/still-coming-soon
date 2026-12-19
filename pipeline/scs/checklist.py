@@ -118,6 +118,12 @@ def present_kinds(paths: Iterable[str], readme: str) -> tuple[str, ...]:
     return tuple(k for k in KINDS if k in found)
 
 
+def has_download_link(readme: str) -> bool:
+    """README 里是否有外部下载链接（Hugging Face、网盘、Zenodo 等），忽略 HTML 注释。"""
+    text = _COMMENT.sub("", readme)
+    return any(pattern.search(text) for pattern in _LINK_KINDS.values())
+
+
 def file_kinds(paths: Iterable[str]) -> tuple[str, ...]:
     """仓库里有哪些类别的代码文件（看文件名和所在目录名）。"""
     found = set()

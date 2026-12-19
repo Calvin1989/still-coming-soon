@@ -32,3 +32,45 @@ def test_gone_repository_falls_back_to_another_spelling_in_the_paper():
         CFG.venues["iclr2025"], [paper], links, snaps, CFG.classify, date(2026, 11, 8)
     )
     assert site["rows"][0]["status"] == "gone" and site["rows"][0]["linked_repo"] == ""
+
+
+def test_boundary_counts_external_links_and_surveys_with_dedup():
+    from scs.build import is_survey_list
+    from scs.checklist import has_download_link
+
+    assert has_download_link("Model: https://huggingface.co/org/model") is True
+    assert has_download_link("<!-- https://huggingface.co/org/model -->") is False
+    assert is_survey_list("org/Awesome-LLM-Judge", "A Paper") is True
+    assert is_survey_list("org/myrepo", "A Survey of Methods") is True
+    assert is_survey_list("org/surveyor", "Object Detection") is False
+
+    papers = [
+        Paper("arxiv:1", "iclr2025", "A Survey of X", "u", "2025-01-01", ""),
+        Paper("arxiv:2", "iclr2025", "Dataset Paper", "u", "2025-01-01", ""),
+        Paper("arxiv:3", "iclr2025", "Normal Empty", "u", "2025-01-01", ""),
+        Paper("arxiv:4", "iclr2025", "Released Survey", "u", "2025-01-01", ""),
+    ]
+    links = [
+        RepoLink("arxiv:1", "a/awesome-x", ("a/awesome-x",)),
+        RepoLink("arxiv:2", "a/ds", ("a/ds",)),
+        RepoLink("arxiv:3", "a/empty", ("a/empty",)),
+        RepoLink("arxiv:4", "a/survey-done", ("a/survey-done",)),
+    ]
+    snaps = [
+        RepoSnapshot(
+            "a/awesome-x", "t", True, readme="Data at https://huggingface.co/datasets/a/x"
+        ),
+        RepoSnapshot(
+            "a/ds",
+            "t",
+            True,
+            ext_bytes={".py": 500},
+            readme="Download: https://drive.google.com/abc",
+        ),
+        RepoSnapshot("a/empty", "t", True, readme="Code coming soon"),
+        RepoSnapshot("a/survey-done", "t", True, ext_bytes={".py": 9000}),
+    ]
+    site = build_venue(
+        CFG.venues["iclr2025"], papers, links, snaps, CFG.classify, date(2026, 11, 8)
+    )
+    assert site["boundary"] == {"external": 2, "survey": 1, "either": 2}

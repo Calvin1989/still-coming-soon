@@ -9,7 +9,7 @@ from datetime import date
 from typing import Any
 
 from scs import overrides as ov
-from scs.checklist import summarize
+from scs.checklist import has_download_link, summarize
 from scs.classify import classify
 from scs.config import ClassifyConfig, VenueConfig
 from scs.links import anonymous_link, fallback_repos, promise_without_link
@@ -184,6 +184,18 @@ def _snapshot_for(
 THRESHOLDS = (1000, 5000, 20000)
 UNDELIVERED = (Status.EMPTY, Status.PARTIAL, Status.GONE)
 
+_SURVEY_REPO = re.compile(
+    r"(?:^|[-_])(?:awesome|survey|paper[-_]?list|reading[-_]?list)(?:$|[-_])",
+    re.IGNORECASE,
+)
+_SURVEY_TITLE = re.compile(r"\bsurvey\b", re.IGNORECASE)
+
+
+def is_survey_list(repo: str, title: str) -> bool:
+    """仓库名或标题表明这是综述 / 论文列表仓库。"""
+    name = repo.split("/", 1)[-1]
+    return bool(_SURVEY_REPO.search(name) or _SURVEY_TITLE.search(title))
+
 
 def status_counts(rows: list[dict[str, Any]]) -> dict[str, int]:
     counts = Counter(r["status"] for r in rows)
@@ -210,6 +222,7 @@ def build_venue(
     by_repo = {s.repo.lower(): s for s in snapshots}
     rows, no_repo = [], []
     at_threshold = Counter({t: 0 for t in THRESHOLDS})
+    n_ext = n_survey = n_either = 0
     for paper in papers:
         link = by_paper.get(paper.paper_id)
         o = overrides.get(paper.paper_id)
@@ -227,6 +240,14 @@ def build_venue(
                 for t in THRESHOLDS:
                     status = classify(snap, replace(cfg, min_code_bytes=t)).status
                     at_threshold[t] += status in UNDELIVERED
+                cur_status = Status(made["status"])
+                ext = cur_status in (Status.EMPTY, Status.PARTIAL) and has_download_link(
+                    snap.readme
+                )
+                survey = cur_status == Status.EMPTY and is_survey_list(snap.repo, paper.title)
+                n_ext += ext
+                n_survey += survey
+                n_either += ext or survey
         else:
             full = fulltexts.get(paper.paper_id)
             if anon := anonymous_link(full):
@@ -251,6 +272,8 @@ def build_venue(
         "corrections": sum(1 for r in rows + no_repo if "correction" in r),
         # 代码量阈值换成 1 KB / 5 KB / 20 KB 时的未兑现篇数（键是字节数的字符串）
         "undelivered_at": {str(t): n for t, n in sorted(at_threshold.items())},
+        # 边界敏感性：未兑现里 README 附有外部下载链接或属于综述论文列表的篇数
+        "boundary": {"external": n_ext, "survey": n_survey, "either": n_either},
         "checked": len(rows),
         "counts": status_counts(rows),
         "counts_future": status_counts([r for r in rows if r["future"]]),

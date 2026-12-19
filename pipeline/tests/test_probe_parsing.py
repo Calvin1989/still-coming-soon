@@ -1,7 +1,9 @@
 from scs.probe import (
     ext_bytes,
     file_listing,
+    has_submodules,
     is_not_found,
+    parse_gitmodules,
     parse_object_sizes,
     parse_tree,
     readme_oid,
@@ -60,3 +62,23 @@ def test_file_listing_sorted_with_unknown_sizes():
         ("docs/readme.txt", -1),
         ("src/train.py", 8000),
     )
+
+
+def test_has_submodules():
+    assert has_submodules(LS_TREE) is True
+    assert has_submodules("100644 blob aaa\tREADME.md\n") is False
+
+
+def test_parse_gitmodules():
+    text = (
+        '[submodule "lib"]\n'
+        "\tpath = lib\n"
+        "\turl = https://github.com/jbayrooti/mbrl-lib.git\n"
+        '[submodule "ssh"]\n'
+        "\turl = git@github.com:Owner/Repo-Name.git\n"
+        '[submodule "dup"]\n'
+        "\turl = https://github.com/owner/repo-name/\n"
+        '[submodule "other"]\n'
+        "\turl = https://gitlab.com/foo/bar.git\n"
+    )
+    assert parse_gitmodules(text) == ["jbayrooti/mbrl-lib", "Owner/Repo-Name"]

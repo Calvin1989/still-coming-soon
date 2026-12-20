@@ -164,6 +164,17 @@ def test_release_time_block():
     assert "OLD" not in readme.replace_block(text, zh)
 
 
+def test_block_uses_kaplan_meier_bullet_when_release_obs_given():
+    obs = [(-10, True), (50, True), (100, False), (200, True), (400, False)]
+    zh = readme.block(SITES, [], readme.SERIES_ORDER, date(2026, 12, 20), "zh", release_obs=obs)
+    assert "按首次代码提交时间追踪同一批仓库" in zh and "这是不同届论文之间的比较" not in zh
+    assert "开幕当天已有 20.0%" in zh and "第 90 天升至 40.0%" in zh
+    assert "50.0% 在第 365 天前补上" in zh
+    en = readme.block(SITES, [], readme.SERIES_ORDER, date(2026, 12, 20), "en", release_obs=obs)
+    assert "Tracking the same repositories by first code commit" in en
+    assert "different editions" not in en
+
+
 def test_coverage_uses_official_counts_and_names_lowest_conferences():
     cov = {
         "iclr2025": {"accepted": 100, "source": "https://a"},

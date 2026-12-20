@@ -32,7 +32,7 @@ We found **32,002 accepted papers** on arXiv from 27 editions of NeurIPS, ICLR, 
 These are the accepted papers whose arXiv comment names the conference, about 44% of all accepted papers (21% to 67% by conference, see the details below). The papers we did not find may differ: authors who note the conference on arXiv may be more willing to release code, which would make the shares below too low. This matters most for ACM MM and IJCAI, where coverage is lowest.
 
 - **1,162 of those repositories still have no code.** They are empty, hold a few lines, or no longer exist. 744 of them have been waiting for more than a year.
-- **Time helps only a little.** Comparing the earliest and the latest edition of the same conference, the earliest is lower at 8 of 10 conferences, all within the margin of error (the 95% intervals overlap): ICLR is at 3.5% in 2024, 3.7% in 2025, 3.6% in 2026. Code that is not there a few months after the conference is rarely added later. This compares different editions, not the same papers over time.
+- **Most code arrives by opening day, yet a third of day-90 holdouts still ship later.** Tracking the same repositories by first code commit (Kaplan-Meier): 83.0% have code by opening day, 90.1% by day 90, and 93.5% by day 365; among those still missing code at day 90, 21.3% release by day 180 and 34.8% by day 365 (see curve below).
 - **Most of these papers never said “coming soon”.** Only 117 of the 1,162 say the code *will be* released. The rest print the link as the place where the code is.
 - **Conferences differ a lot.** NeurIPS, ICLR and ICML stay between 3% and 5%. AAAI, EMNLP, IJCAI, ECCV and ACM MM reach 10% to 12%.
 

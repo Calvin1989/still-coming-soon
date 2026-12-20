@@ -258,6 +258,7 @@ def block(
     lang: str,
     corrections: tuple[int, int] = (0, 0),
     coverage: dict[str, dict[str, Any]] | None = None,
+    release_obs: list[tuple[int, bool]] | None = None,
 ) -> str:
     """生成 README 里 stats 标记之间的全部内容。
 
@@ -294,12 +295,29 @@ def block(
             if ot["clear"] * 2 > ot["series"]
             else "时间久了，比例也只降一点。"
         )
-        waiting = (
-            f"**{title}** 同一个会议的最早一届和最近一届相比，{ot['series']} 个会议里有 "
-            f"{ot['lower']} 个是最早那届更低，{gap}，例如 {ex_name} {ex}。"
-            "会后几个月还没放出来的代码，之后补上的不多。"
-            "这是不同届论文之间的比较，不是对同一批论文的跟踪。"
-        )
+        if release_obs:
+            from scs import release_time
+
+            km = {r["day"]: r for r in release_time.kaplan_meier(release_obs, (0, 90, 365))}
+            cond = {
+                r["day"]: r for r in release_time.conditional_release(release_obs, 90, (180, 365))
+            }
+            waiting = (
+                "**大部分代码在开幕前放出，但第 90 天后仍有一批补上。** "
+                "按首次代码提交时间追踪同一批仓库（Kaplan-Meier）："
+                f"开幕当天已有 {100 * km[0]['rate']:.1f}% 兑现，"
+                f"第 90 天升至 {100 * km[90]['rate']:.1f}%，"
+                f"第 365 天达 {100 * km[365]['rate']:.1f}%；"
+                f"第 90 天仍未兑现的仓库里，有 {100 * cond[180]['rate']:.1f}% "
+                f"在第 180 天前补上、{100 * cond[365]['rate']:.1f}% 在第 365 天前补上（见下方曲线）。"
+            )
+        else:
+            waiting = (
+                f"**{title}** 同一个会议的最早一届和最近一届相比，{ot['series']} 个会议里有 "
+                f"{ot['lower']} 个是最早那届更低，{gap}，例如 {ex_name} {ex}。"
+                "会后几个月还没放出来的代码，之后补上的不多。"
+                "这是不同届论文之间的比较，不是对同一批论文的跟踪。"
+            )
         text = f"""我们在 arXiv 上找到了 {"、".join(series)} 在 {years[0]}–{years[-1]} 年共 {n_sites} 届会议的 **{_num(f["papers"])} 篇录用论文**，其中 **{_num(f["with_repo"])} 篇**给了自己的 GitHub 仓库。{cov_text}
 
 - **{_num(f["bad"])} 个仓库至今没有代码**：要么是空的，要么只有几行，要么已经删了。其中 {_num(f["bad_old"])} 个已经等了一年以上。
@@ -345,12 +363,29 @@ def block(
             if ot["clear"] * 2 > ot["series"]
             else "Time helps only a little."
         )
-        waiting = (
-            f"**{title}** Comparing the earliest and the latest edition of the same conference, "
-            f"the earliest is lower at {ot['lower']} of {ot['series']} conferences, {gap}: "
-            f"{ex_name} is at {ex}. Code that is not there a few months after the conference "
-            "is rarely added later. This compares different editions, not the same papers over time."
-        )
+        if release_obs:
+            from scs import release_time
+
+            km = {r["day"]: r for r in release_time.kaplan_meier(release_obs, (0, 90, 365))}
+            cond = {
+                r["day"]: r for r in release_time.conditional_release(release_obs, 90, (180, 365))
+            }
+            waiting = (
+                "**Most code arrives by opening day, yet a third of day-90 holdouts "
+                "still ship later.** Tracking the same repositories by first code commit "
+                f"(Kaplan-Meier): {100 * km[0]['rate']:.1f}% have code by opening day, "
+                f"{100 * km[90]['rate']:.1f}% by day 90, and "
+                f"{100 * km[365]['rate']:.1f}% by day 365; among those still missing code "
+                f"at day 90, {100 * cond[180]['rate']:.1f}% release by day 180 and "
+                f"{100 * cond[365]['rate']:.1f}% by day 365 (see curve below)."
+            )
+        else:
+            waiting = (
+                f"**{title}** Comparing the earliest and the latest edition of the same conference, "
+                f"the earliest is lower at {ot['lower']} of {ot['series']} conferences, {gap}: "
+                f"{ex_name} is at {ex}. Code that is not there a few months after the conference "
+                "is rarely added later. This compares different editions, not the same papers over time."
+            )
         text = f"""We found **{_num(f["papers"])} accepted papers** on arXiv from {n_sites} editions of {", ".join(series[:-1])} and {series[-1]} ({years[0]}–{years[-1]}). **{_num(f["with_repo"])}** of them link a GitHub repository as their own.{cov_text}
 
 - **{_num(f["bad"])} of those repositories still have no code.** They are empty, hold a few lines, or no longer exist. {_num(f["bad_old"])} of them have been waiting for more than a year.

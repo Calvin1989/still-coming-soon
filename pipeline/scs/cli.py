@@ -299,11 +299,19 @@ def cmd_readme(args: argparse.Namespace, cfg: config.Config) -> None:
     fixes = overrides.load(store.OVERRIDES)
     corrections = (len(fixes), sum(1 for o in fixes.values() if o.issue))
     coverage = store.load_coverage()
+    release_obs = release_time.collect_observations(cfg, store.DATA_DIR)
     for lang, name in (("en", "README.md"), ("zh", "README.zh-CN.md")):
         path = root / name
         text = path.read_text(encoding="utf-8")
         new = readme.block(
-            sites, upcoming, readme.SERIES_ORDER, date.today(), lang, corrections, coverage
+            sites,
+            upcoming,
+            readme.SERIES_ORDER,
+            date.today(),
+            lang,
+            corrections,
+            coverage,
+            release_obs=release_obs,
         )
         text = readme.replace_block(text, new)
         text = readme.replace_block(
@@ -315,16 +323,14 @@ def cmd_readme(args: argparse.Namespace, cfg: config.Config) -> None:
             a_sum = audit.summary(audit.read_csv(sample_path), audit.read_csv(verify_path))
             if a_sum["verify"]["total"] and a_sum["verify"]["done"] == a_sum["verify"]["total"]:
                 text = readme.replace_block(text, readme.audit_block(a_sum, lang))
-        if readme.R_START in text:
-            obs = release_time.collect_observations(cfg, store.DATA_DIR)
-            if obs:
-                svg_rel = f"docs/images/release-time.{lang}.svg"
-                svg_out = root / svg_rel
-                svg_out.parent.mkdir(parents=True, exist_ok=True)
-                svg_out.write_text(release_time.render_svg(obs, lang=lang), encoding="utf-8")
-                text = readme.replace_block(
-                    text, readme.release_time_block(obs, lang, svg_path=svg_rel)
-                )
+        if readme.R_START in text and release_obs:
+            svg_rel = f"docs/images/release-time.{lang}.svg"
+            svg_out = root / svg_rel
+            svg_out.parent.mkdir(parents=True, exist_ok=True)
+            svg_out.write_text(release_time.render_svg(release_obs, lang=lang), encoding="utf-8")
+            text = readme.replace_block(
+                text, readme.release_time_block(release_obs, lang, svg_path=svg_rel)
+            )
         path.write_text(text, encoding="utf-8", newline="\n")
     print(f"readme: 更新了 {len(sites)} 个会议的数字")
 

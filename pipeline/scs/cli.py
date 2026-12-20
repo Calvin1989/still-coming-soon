@@ -364,18 +364,38 @@ def cmd_audit_sample(args: argparse.Namespace, cfg: config.Config) -> None:
     """抽人工抽查的样本，写成 CSV。已经存在的文件不覆盖，免得冲掉标注。"""
     if args.out.exists():
         raise SystemExit(f"{args.out} 已存在；要重新抽样，先把它移走")
+    if args.blind_out and args.blind_out.exists():
+        raise SystemExit(f"{args.blind_out} 已存在；要重新导出，先把它移走")
+    exclude: set[tuple[str, str]] = set()
+    for p in args.exclude:
+        exclude |= audit.paper_keys(audit.read_csv(p))
     sites, _ = _due_sites(cfg)
     papers = {s["venue"]: store.read_jsonl(store.path_for("papers", s["venue"])) for s in sites}
-    rows = audit.sample(sites, papers, args.random, args.flagged, args.seed)
+    rows = audit.sample(sites, papers, args.random, args.flagged, args.seed, exclude=exclude)
     audit.write_csv(args.out, rows)
-    print(f"audit-sample: 抽了 {len(rows)} 篇，写到 {args.out}")
+    msg = f"audit-sample: 抽了 {len(rows)} 篇，写到 {args.out}"
+    if exclude:
+        msg += f"（已排除 {len(exclude)} 篇既有样本）"
+    print(msg)
+    if args.blind_out:
+        subset = rows[: args.blind_n] if args.blind_n else rows
+        audit.write_blind_csv(args.blind_out, subset)
+        print(f"audit-sample: 已导出 {len(subset)} 篇盲标 CSV 到 {args.blind_out}")
 
 
 def cmd_audit_score(args: argparse.Namespace, cfg: config.Config) -> None:
     """把标注好的 CSV 和程序结果对比，打印准确率。"""
+    rows = audit.read_csv(args.file)
     verify_path = args.file.with_name("verify.csv")
-    verify_rows = audit.read_csv(verify_path) if verify_path.exists() else None
-    print(audit.report(audit.score(audit.read_csv(args.file)), verify_rows))
+    verify_rows = (
+        audit.read_csv(verify_path)
+        if verify_path.exists() and args.file.name == "sample.csv"
+        else None
+    )
+    print(audit.report(audit.score(rows), verify_rows))
+    if args.compare:
+        print()
+        print(audit.format_agreement(audit.agreement(rows, audit.read_csv(args.compare))))
 
 
 def cmd_release_time(args: argparse.Namespace, cfg: config.Config) -> None:
@@ -456,8 +476,23 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--random", type=int, default=120, help="从全部论文里随机抽多少篇")
     p.add_argument("--flagged", type=int, default=80, help="从判为未兑现的论文里抽多少篇")
     p.add_argument("--seed", type=int, default=20261217)
+    p.add_argument(
+        "--exclude",
+        type=Path,
+        action="append",
+        default=[],
+        help="排除已有抽查 CSV 中的论文，保证独立 holdout",
+    )
+    p.add_argument("--blind-out", type=Path, default=None, help="同时导出不含程序结果的盲标 CSV")
+    p.add_argument("--blind-n", type=int, default=None, help="盲标 CSV 只取前 N 条（已打乱顺序）")
     p = sub.add_parser("audit-score")
     p.add_argument("--file", type=Path, default=store.DATA_DIR / "audit" / "sample.csv")
+    p.add_argument(
+        "--compare",
+        type=Path,
+        default=None,
+        help="与另一份独立标注（如作者盲标）对比并计算一致率与 Cohen's kappa",
+    )
     p = sub.add_parser("release-time")
     p.add_argument("--venue", default=None)
     p.add_argument("--limit", type=int, default=None, help="最多抓取 N 个仓库")

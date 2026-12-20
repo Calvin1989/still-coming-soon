@@ -1,0 +1,31 @@
+{
+  "upload_type": "dataset",
+  "title": "Still Coming Soon: Checking Whether 'Code Will Be Released' Comes True (AI Conferences 2024-2026)",
+  "description": "Daily status checks and first-code-commit survival analysis for accepted papers across 11 major AI conferences (NeurIPS, ICLR, ICML, CVPR, ICCV, ECCV, ACL, EMNLP, AAAI, IJCAI, ACM MM) on arXiv that link their own GitHub repository. The lightweight release archive includes papers.csv, extracted links, repository snapshots, first-code-commit dates, audit samples, overrides, and official coverage counts.",
+  "creators": [
+    {
+      "name": "Calvin"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "reproducibility",
+    "open source",
+    "machine learning",
+    "code release",
+    "survival analysis",
+    "artificial intelligence"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Calvin1989/still-coming-soon",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://calvin1989.github.io/still-coming-soon/",
+      "relation": "isReferencedBy",
+      "scheme": "url"
+    }
+  ]
+}

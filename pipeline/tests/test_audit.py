@@ -105,3 +105,80 @@ def test_score_counts_links_and_status():
     assert sum_["verify"] == {"total": 3, "done": 2, "ok": 1, "wrong": 1}
     report_with_v = audit.report(s, verify)
     assert "已核对 2 / 3 行" in report_with_v and "同意 1，不同意 1" in report_with_v
+
+
+def test_sample_exclude_and_blind_csv(tmp_path):
+    base = audit.sample(SITES, PAPERS, n_random=2, n_flagged=1, seed=1)
+    excluded = audit.paper_keys(base)
+    holdout = audit.sample(SITES, PAPERS, n_random=5, n_flagged=5, seed=2, exclude=excluded)
+    assert not (audit.paper_keys(holdout) & excluded)
+
+    blind_path = tmp_path / "blind.csv"
+    audit.write_blind_csv(blind_path, holdout[:2])
+    blind_rows = audit.read_csv(blind_path)
+    assert len(blind_rows) == 2
+    assert list(blind_rows[0].keys()) == audit.BLIND_FIELDS
+    for hidden in ("stratum", "our_repo", "our_status", "our_sentence"):
+        assert hidden not in blind_rows[0]
+
+
+def test_cohens_kappa_and_agreement():
+    assert audit.cohens_kappa([]) is None
+    assert audit.cohens_kappa([(True, True), (True, True)]) is None
+    assert audit.cohens_kappa([(True, True), (False, False)]) == 1.0
+    assert audit.cohens_kappa([(True, True), (True, False), (False, True), (False, False)]) == 0.0
+    k = audit.cohens_kappa(
+        [(True, True)] * 3 + [(False, False)] * 5 + [(True, False), (False, True)]
+    )
+    assert round(k, 3) == 0.583
+
+    a = [
+        {
+            "venue": "v",
+            "paper": "p1",
+            "true_repo": "o/r1",
+            "true_has_code": "无",
+        },
+        {
+            "venue": "v",
+            "paper": "p2",
+            "true_repo": "o/r2",
+            "true_has_code": "有",
+        },
+        {
+            "venue": "v",
+            "paper": "p3",
+            "true_repo": "无",
+            "true_has_code": "",
+        },
+        {
+            "venue": "v",
+            "paper": "p4",
+            "true_repo": "",  # 未标，跳过
+            "true_has_code": "",
+        },
+    ]
+    b = [
+        {
+            "venue": "v",
+            "paper": "p1",
+            "true_repo": "https://github.com/O/R1",
+            "true_has_code": "后补",  # 检查时同样未兑现
+        },
+        {
+            "venue": "v",
+            "paper": "p2",
+            "true_repo": "o/r2",
+            "true_has_code": "有",
+        },
+        {
+            "venue": "v",
+            "paper": "p3",
+            "true_repo": "o/r3",
+            "true_has_code": "无",
+        },
+    ]
+    ag = audit.agreement(a, b)
+    assert ag["n"] == 3 and ag["repo_agree"] == 2 and ag["status_agree"] == 2
+    text = audit.format_agreement(ag)
+    assert "重叠 3 行" in text and "Cohen's κ" in text

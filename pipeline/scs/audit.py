@@ -42,6 +42,17 @@ FIELDS = [
     "our_status",
     "our_sentence",
 ]
+# 盲标导出只留论文信息和待填列，彻底去掉程序结果，供人工盲标使用
+BLIND_FIELDS = [
+    "n",
+    "venue",
+    "paper",
+    "title",
+    "true_repo",
+    "true_has_code",
+    "note",
+    "checked_at",
+]
 NONE = {"", "无", "none", "no", "-"}
 YES = {"有", "yes", "y", "只有数据", "data", "在别处", "elsewhere"}
 NO = {"无", "no", "n"}
@@ -71,18 +82,27 @@ def our_view(site: dict[str, Any]) -> dict[str, dict[str, str]]:
     return out
 
 
+def paper_keys(rows: Iterable[dict[str, str]]) -> set[tuple[str, str]]:
+    """提取 (venue, paper_url) 集合，用于排除已抽查过的论文以保证 holdout 独立。"""
+    return {(r["venue"], r["paper"]) for r in rows if r.get("venue") and r.get("paper")}
+
+
 def sample(
     sites: list[dict[str, Any]],
     papers: dict[str, list[dict[str, Any]]],
     n_random: int = 120,
     n_flagged: int = 80,
     seed: int = 20261217,
+    exclude: set[tuple[str, str]] | None = None,
 ) -> list[dict[str, str]]:
     """papers：会议 → 该会议的全部论文（data/papers）。同样的数据和 seed 总是抽出同样的样本。"""
+    blocked = exclude or set()
     pool = []
     for site in sorted(sites, key=lambda s: s["venue"]):
         view = our_view(site)
         for p in sorted(papers.get(site["venue"], []), key=lambda p: p["paper_id"]):
+            if (site["venue"], p["url"]) in blocked:
+                continue
             ours = view.get(
                 p["paper_id"],
                 {
@@ -112,6 +132,15 @@ def write_csv(path: Path, rows: Iterable[dict[str, str]]) -> None:
     # utf-8-sig：Windows 上的 Excel 直接打开不乱码
     with path.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def write_blind_csv(path: Path, rows: Iterable[dict[str, str]]) -> None:
+    """导出不含任何程序判定列的盲标 CSV，供人工独立标注。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=BLIND_FIELDS, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 
@@ -238,3 +267,67 @@ def report(s: dict[str, Any], verify_rows: list[dict[str, str]] | None = None) -
             ]
         )
     return "\n".join(lines)
+
+
+def cohens_kappa(pairs: list[tuple[bool, bool]]) -> float | None:
+    """二分类配对标注的 Cohen's kappa；空样本或期望一致率为 1 时返回 None。"""
+    n = len(pairs)
+    if not n:
+        return None
+    agree = sum(1 for a, b in pairs if a == b)
+    p_o = agree / n
+    p_a = sum(1 for a, _ in pairs if a) / n
+    p_b = sum(1 for _, b in pairs if b) / n
+    p_e = p_a * p_b + (1.0 - p_a) * (1.0 - p_b)
+    if p_e >= 1.0:
+        return None
+    return (p_o - p_e) / (1.0 - p_e)
+
+
+def _is_undelivered_label(row: dict[str, str]) -> bool:
+    if not _repo(row["true_repo"]):
+        return False
+    truth = row["true_has_code"].strip().lower()
+    return truth in NO or truth in LATER
+
+
+def agreement(rows_a: list[dict[str, str]], rows_b: list[dict[str, str]]) -> dict[str, Any]:
+    """比较两份独立标注（如 LLM 与作者盲标）在重叠已标样本上的一致率与 Cohen's kappa。"""
+    map_a = {
+        (r["venue"], r["paper"]): r
+        for r in rows_a
+        if r.get("venue") and r.get("paper") and r["true_repo"].strip()
+    }
+    map_b = {
+        (r["venue"], r["paper"]): r
+        for r in rows_b
+        if r.get("venue") and r.get("paper") and r["true_repo"].strip()
+    }
+    keys = sorted(set(map_a) & set(map_b))
+    repo_agree = sum(
+        1 for k in keys if _repo(map_a[k]["true_repo"]) == _repo(map_b[k]["true_repo"])
+    )
+    status_pairs = [
+        (_is_undelivered_label(map_a[k]), _is_undelivered_label(map_b[k])) for k in keys
+    ]
+    status_agree = sum(1 for a, b in status_pairs if a == b)
+    return {
+        "n": len(keys),
+        "repo_agree": repo_agree,
+        "status_agree": status_agree,
+        "status_kappa": cohens_kappa(status_pairs),
+    }
+
+
+def format_agreement(a: dict[str, Any]) -> str:
+    """格式化两份标注之间的一致率与 Cohen's kappa。"""
+    n = a["n"]
+    if not n:
+        return "双标一致性：无重叠的已标注行"
+    kappa = "–" if a["status_kappa"] is None else f"{a['status_kappa']:.3f}"
+    return (
+        f"双标一致性（重叠 {n} 行）：\n"
+        f"  仓库判定一致：{a['repo_agree']}/{n} = {100 * a['repo_agree'] / n:.1f}%\n"
+        f"  未兑现判定一致：{a['status_agree']}/{n} = {100 * a['status_agree'] / n:.1f}%"
+        f"（Cohen's κ = {kappa}）"
+    )

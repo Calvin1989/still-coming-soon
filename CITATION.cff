@@ -11,6 +11,8 @@ authors:
 repository-code: "https://github.com/Calvin1989/still-coming-soon"
 url: "https://calvin1989.github.io/still-coming-soon/"
 license: MIT
+version: "2026.12"
+date-released: "2026-12-20"
 keywords:
   - reproducibility
   - open source

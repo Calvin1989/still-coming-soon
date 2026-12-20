@@ -477,3 +477,16 @@ CVPR 2026 一页从 2.6 万像素降到约 7 千，手机上从约 4 万降到 1
   - **综合与多媒体（AAAI/IJCAI/ACM MM，n=2,744）**：开幕 75.8% / 第 90 天 85.9% / 第 365 天 90.6%；第 90 天未交→365 天 **33.3%**。
 - **网站与 README 同步**（`render.py`、`render_index.py`、`cli.py`、`web/i18n.json`、`web/static/style.css`）：首页和各年份页在逐年对比表下方新增 `.release-time` 区块（嵌入分领域 KM SVG、4 领域汇总表与偏倚注记）；`about.{en,zh}.html` 移除写死的抽查数字，改由 `render.format_audit_note` 自动注入 `{{audit_note}}`（与 README 共用同一份 `audit.summary`）。
 - **增强公开数据导出 `papers.csv`**（`render_extra.py`）：新增 `conference_date`、`future`、`first_code_date` 三列，便于外部研究者直接复现全部表格与 Kaplan-Meier 生存曲线（为后续 Zenodo DOI 快照做准备）。
+
+## 30. 独立 Holdout / 盲标工具、Zenodo 发布打包与仓库维护（2026-12-20）
+
+为“最后一公里”（人工盲标验证 + 数据集 DOI 引用 + 分发）补齐工程工具：
+
+- **独立 holdout 抽样与盲标导出**（`audit.py`、`cli.py`）：
+  - `audit-sample` 新增 `--exclude <csv>`（可重复），按 `(venue, paper_url)` 排除基线 `sample.csv`，确保 post-fix holdout 与基线严格不重叠。
+  - 新增 `write_blind_csv` 与 `--blind-out` / `--blind-n`，导出只含 `BLIND_FIELDS`（彻底移除 `stratum`、`our_repo`、`our_status`、`our_sentence`）的盲标 CSV，方便作者亲自盲标一小批样本（如 30 条）。
+  - `audit-score` 新增 `--compare <csv>`，在重叠已标样本上计算仓库判定一致率、未兑现判定一致率及 **Cohen's κ**；且仅在 `--file` 为 `sample.csv` 时附带基线 `verify.csv` 进度，避免混用。
+- **Zenodo DOI 与轻量 Release 数据集打包**（`CITATION.cff`、`.zenodo.json`、`.github/workflows/release.yml`）：
+  - `CITATION.cff` 补齐 `version: "2026.12"` 与 `date-released: "2026-12-20"`，新增 `.zenodo.json` 声明数据集元数据与相关链接。
+  - 新增 `release.yml`：推送 `v*` 标签时自动生成最新 `papers.csv`，打包轻量研究归档 `still-coming-soon-<tag>-dataset.zip`（含 `papers.csv`、`data/links`、`data/snapshots`、`data/release_times`、`data/events`、`data/coverage.json`、`data/overrides.jsonl`、`data/audit`、双语 KM SVG、`CITATION.cff`、`.zenodo.json`、`LICENSE`，不含体积较大的 `data/papers` 与 `data/fulltext`），自动挂载到 GitHub Release，供研究者下载及 Zenodo 自动签发 DOI。
+- **本地 `.git` 清理**：执行 `git gc --prune=now` 回收孤立的 `tmp_pack_RcXEMA` 与散对象。

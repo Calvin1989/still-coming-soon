@@ -446,12 +446,13 @@ data_extensions = [
   ".json", ".jsonl", ".csv", ".tsv", ".txt", ".parquet", ".arrow", ".npy", ".npz",
   ".pkl", ".pt", ".pth", ".ckpt", ".safetensors", ".bin", ".h5", ".hdf5",
   ".zip", ".gz", ".tar", ".7z",
+  ".xlsx", ".xls", ".mat", ".onnx", ".gguf", ".feather", ".orc", ".db", ".sqlite", ".sqlite3",
 ]
 # README 里出现这些短语，说明作者写了"即将开源"
 promise_phrases = [
   'coming soon', 'will be (?:made )?(?:publicly )?(?:released|available|open[- ]?sourced|uploaded|updated)',
   'to be released', 'upon (?:acceptance|publication)', 'stay tuned', '\bTODO\b',
-  'under construction', 'release (?:the |our )?code soon', '即将开源', '敬请期待',
+  'under construction', 'release (?:the |our )?code soon', 'currently (?:organizing|cleaning|preparing|refactoring)', '即将开源', '敬请期待',
 ]
 
 [links]

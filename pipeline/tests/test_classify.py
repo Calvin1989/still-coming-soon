@@ -22,6 +22,30 @@ def snap(**kw):
         (snap(ext_bytes={".txt": 200}), Status.EMPTY),  # 一个 requirements.txt 不算数据
         (snap(ext_bytes={".py": 300, ".csv": 900_000}), Status.DATA_ONLY),  # 数据集带小脚本
         (snap(ext_bytes={".py": 300, ".csv": 50_000}), Status.PARTIAL),  # 数据不足阈值
+        (snap(ext_bytes={".xlsx": 150_000}), Status.DATA_ONLY),  # 表格数据集
+        (snap(ext_bytes={".mat": 150_000}), Status.DATA_ONLY),  # MATLAB 数据集
+        (snap(ext_bytes={".mp4": 500_000}), Status.EMPTY),  # 演示视频不算数据
+        (
+            snap(readme="Download weights at https://huggingface.co/org/model"),
+            Status.DATA_ONLY,
+        ),  # 外链且无"即将开源"
+        (
+            snap(
+                ext_bytes={".py": 300},
+                readme="Dataset at https://drive.google.com/abc",
+            ),
+            Status.DATA_ONLY,
+        ),
+        (
+            snap(readme="Code coming soon! Data at https://huggingface.co/datasets/org/d"),
+            Status.EMPTY,
+        ),  # 仍有承诺，保持未兑现
+        (
+            snap(
+                readme="We are currently organizing the code. Weights: https://huggingface.co/org/m"
+            ),
+            Status.EMPTY,
+        ),
         (snap(), Status.EMPTY),  # 一次提交都没有
         (RepoSnapshot("a/b", "t", exists=False), Status.GONE),
         (RepoSnapshot("a/b", "t", exists=False, misses=1), Status.UNKNOWN),  # 只查不到一次

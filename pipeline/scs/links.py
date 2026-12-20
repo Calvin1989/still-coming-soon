@@ -32,6 +32,10 @@ _PLACEHOLDER_OWNER = re.compile(r"^x{3,}$", re.IGNORECASE)
 _GIST_BEFORE = re.compile(r"gist\.\s*$", re.IGNORECASE)
 
 # "可获取/已发布"一类的词，出现在句子里才说明这句话是在给出代码的位置
+_AVAILABLE_NO_PAREN = (
+    r"(?:available|availability|released?|open[- ]?sourced?|found|accessible|accessed|hosted"
+    r"|provided|public|publicly|uploaded|shared|located|here|at\s*:?|in\s*:|:)"
+)
 _AVAILABLE = (
     r"(?:available|availability|released?|open[- ]?sourced?|found|accessible|accessed|hosted"
     r"|provided|public|publicly|uploaded|shared|located|here|at\s*:?|in\s*:|:|\(\s*$)"
@@ -60,8 +64,22 @@ _SELF_REFERENCE = [
         + r"(?:the|all|an?|this)?\s*(?:[\w&,-]+\s+){0,3}?"
         + _CODE_NOUN
         + r"\b(?:\s*\([^)]{0,50}\))?[^.]{0,120}?"
-        + _AVAILABLE,
+        + _AVAILABLE_NO_PAREN,
         re.IGNORECASE,
+    ),
+    # 括号式短标签：Code ( / The code ( / GitHub Repository (，
+    # 不含前置专有名词（排除 "javalang Repository ("）
+    re.compile(
+        _START
+        + r"(?:(?:the|all|our|this)\s+)?(?:github\s+|source\s+|samples?\s+and\s+)?"
+        + r"(?:code|codes|codebase|repository|repo|implementation)s?\s*\(\s*$",
+        re.IGNORECASE,
+    ),
+    # 论文首页/资源栏的短标签：
+    # Project Page | Code ( / Model Suite Datasets Code ( / DPA Code and Model (
+    re.compile(
+        r"(?:^|[\s|·⋅•/,:;])(?:Code|Codes|CODE)"
+        r"(?:\s+and\s+(?:Models?|Data(?:sets?)?|Weights))?\s*\(\s*$"
     ),
     # 很短的标签式写法：Code & supp.: / Code and models: / Code —
     re.compile(r"\b(?:code|codes|implementation|project)\b.{0,15}[:—–]\s*$", re.IGNORECASE),
@@ -81,8 +99,9 @@ _NOT_OWN = re.compile(
     r"\b(?:build[s]?\s+(?:up)?on|built\s+(?:up)?on|based\s+on|adapted\s+from|borrow(?:ed|s)?\s+from"
     r"|taken\s+from|derived\s+from|official\s+(?:implementation|code|repository)"
     r"|provided\s+by|released\s+by|(?:original\s+)?authors['’]?|we\s+use[ds]?|we\s+follow"
+    r"|(?:uses?|refers?\s+to)\s+(?:the\s+)?author['’]s"
     r"|follow(?:ing|ed)?\s+the|using\s+the|implemented\s+(?:with|using|in)|built\s+with"
-    r"|we\s+refer(?:red)?|refer\s+to|obtained\s+from|downloaded\s+from|retrieved\s+from"
+    r"|we\s+refer(?:red)?|refers?\s+to|obtained\s+from|downloaded\s+from|retrieved\s+from|sourced\s+from"
     r"|(?:code|implementation|repository)s?\s+(?:of|from|by)\s+"
     r"(?!(?:this|our|all|the\s+experiments|these|the\s+present)\b))",
     re.IGNORECASE,
@@ -93,7 +112,7 @@ _NOT_OWN_NEAR = re.compile(
     r"\bbase[sd]?\s+(?:our\s+)?(?:code|codebase|implementation)s?\s+on"
     r"|\bwhose\s+(?:official\s+)?(?:code|implementation)"
     r"|\b(?:takes?|took|draws?|drew)\s+inspiration|\binspired\s+(?:by|from)|\bleaderboard\b"
-    r"|\bwe\s+(?:employ|utili[sz]|adopt)\w*",
+    r"|\bwe\s+(?:\w+\s+)?(?:employ|utili[sz]|adopt)\w*",
     re.IGNORECASE,
 )
 _FUTURE = re.compile(
@@ -235,28 +254,35 @@ def dir_after(text: str, pos: int) -> str:
     return m.group(1).rstrip("/.,;:") if m else ""
 
 
-def _candidates(fragment: Fragment) -> Iterable[tuple[str, str, str]]:
-    """一段话里属于论文自己的仓库，返回 [(repo, 那句话, 目录)]。"""
+def _iter_candidates(fragment: Fragment) -> Iterable[tuple[str, str, str, str]]:
+    """一段话里属于论文自己的仓库，返回 [(repo, 那句话, 目录, 原文写法)]。"""
     if fragment.kind in _NEVER_OWN:
         return
     text = _normalize(fragment.text)
     from_hrefs = [(r, dir_after(h, pos)) for h in fragment.hrefs for r, pos in find_repos(h)]
     href_repos = [r for r, _ in from_hrefs]
     in_text = [
-        (_complete(repo, href_repos), pos, dir_after(text, pos)) for repo, pos in find_repos(text)
+        (_complete(repo, href_repos), pos, dir_after(text, pos), repo)
+        for repo, pos in find_repos(text)
     ]
-    for repo, pos, path in in_text:
+    for repo, pos, path, raw_repo in in_text:
         sentence = sentence_before(text, pos)
         if is_page_only(sentence):
             continue
         if fragment.kind in _ALWAYS_OWN or is_self_reference(sentence):
-            yield repo, sentence, path
+            yield repo, sentence, path, raw_repo
     # 链接文字不是网址的情况（例如 "Code is available here" 里的 here 是链接）
-    shown = {r.lower() for r, _, _ in in_text}
+    shown = {r.lower() for r, _, _, _ in in_text}
     own_context = fragment.kind in _ALWAYS_OWN or is_self_reference(text[:400], near=False)
     for repo, path in from_hrefs:
         if repo.lower() not in shown and own_context:
-            yield repo, text[:300], path
+            yield repo, text[:300], path, repo
+
+
+def _candidates(fragment: Fragment) -> Iterable[tuple[str, str, str]]:
+    """一段话里属于论文自己的仓库，返回 [(repo, 那句话, 目录)]。"""
+    for repo, sentence, path, _ in _iter_candidates(fragment):
+        yield repo, sentence, path
 
 
 def _complete(repo: str, href_repos: list[str]) -> str:
@@ -301,10 +327,17 @@ def choose_from_fulltext(full: FullText, tools: frozenset[str] = frozenset()) ->
     for frag in full.fragments:
         if frag.kind in _NEVER_OWN:
             continue
-        for repo, sentence, path in _candidates(frag):
+        for repo, sentence, path, raw_repo in _iter_candidates(frag):
             if frag.kind != "abstract" and repo.lower() in tools:
                 continue
             all_repos.setdefault(repo.lower(), repo)
+            if (
+                raw_repo.lower() != repo.lower()
+                and raw_repo.lower().startswith(repo.lower())
+                and raw_repo[len(repo) :].startswith(("-", "_"))
+            ):
+                # 原文带合法后缀（如 ma-kjh/CMA-OoDD），超链接误写成短名（ma-kjh/CMA）时保留作备选
+                all_repos.setdefault(raw_repo.lower(), raw_repo)
             key = (_PRIORITY.get(frag.kind, 5), order)
             order += 1
             if best is None or key < best[:2]:

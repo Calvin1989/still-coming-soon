@@ -31,6 +31,16 @@ def promised_days(paper: Paper, venue: VenueConfig, today: date) -> int:
     return max((today - start).days, 0)
 
 
+def _effective_status(
+    snap: RepoSnapshot, paper_title: str, cfg: ClassifyConfig
+) -> tuple[Status, str]:
+    """判定仓库最终状态：空综述 / 论文列表仓库归入 DATA_ONLY（不计入未兑现）。"""
+    verdict = classify(snap, cfg)
+    if verdict.status == Status.EMPTY and is_survey_list(snap.repo, paper_title):
+        return Status.DATA_ONLY, verdict.promise_text
+    return verdict.status, verdict.promise_text
+
+
 def _repo_row(
     paper: Paper,
     link: RepoLink,
@@ -39,7 +49,7 @@ def _repo_row(
     cfg: ClassifyConfig,
     today: date,
 ) -> dict[str, Any]:
-    verdict = classify(snap, cfg)
+    status, promise_text = _effective_status(snap, paper.title, cfg)
     row = {
         "paper_id": paper.paper_id,
         "title": paper.title,
@@ -47,8 +57,8 @@ def _repo_row(
         "repo": snap.repo,
         # 论文链接的仓库不存在、改用了论文里的另一个写法时，记下原来的链接
         "linked_repo": link.repo if snap.repo.lower() != link.repo.lower() else "",
-        "status": verdict.status.value,
-        "promise_text": verdict.promise_text,
+        "status": status.value,
+        "promise_text": promise_text,
         "paper_sentence": link.sentence,
         "future": link.future,
         "where": link.where,
@@ -63,7 +73,7 @@ def _repo_row(
     if (path := code_dir(link)) and snap.repo.lower() == link.repo.lower() and snap.dirs.get(path):
         row["path"] = path  # 论文自己的目录
     # 补充信息：已开源的仓库里，作者自己列的发布清单还没勾完。不影响 status。
-    if verdict.status in (Status.RELEASED, Status.DATA_ONLY):
+    if status in (Status.RELEASED, Status.DATA_ONLY):
         checklist = summarize(snap.tasks, snap.present_kinds)
         if checklist and checklist.open:
             row["checklist"] = {
@@ -238,7 +248,7 @@ def build_venue(
                 made = _repo_row(paper, link, snap, venue, cfg, today)
                 rows.append(made)
                 for t in THRESHOLDS:
-                    status = classify(snap, replace(cfg, min_code_bytes=t)).status
+                    status, _ = _effective_status(snap, paper.title, replace(cfg, min_code_bytes=t))
                     at_threshold[t] += status in UNDELIVERED
                 cur_status = Status(made["status"])
                 ext = cur_status in (Status.EMPTY, Status.PARTIAL) and has_download_link(

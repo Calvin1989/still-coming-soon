@@ -130,6 +130,13 @@ def test_threshold_block_includes_boundary_sensitivity_note():
     en = readme.threshold_block([s], "en")
     assert "4 unique in total" in en and "from 10.0% to 6.0%" in en
 
+    s["boundary"] = {"external": 3, "survey": 0, "either": 3}
+    zh_only_ext = readme.threshold_block([s], "zh")
+    assert "既写了即将开源、又附有外部下载链接" in zh_only_ext and "综述" not in zh_only_ext
+    en_only_ext = readme.threshold_block([s], "en")
+    assert "pending-code promise with external download" in en_only_ext
+    assert "survey" not in en_only_ext
+
 
 def test_audit_block_renders_only_when_verify_complete():
     incomplete = {

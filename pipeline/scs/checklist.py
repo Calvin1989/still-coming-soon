@@ -77,12 +77,13 @@ _LINK_KINDS = {
     "weights": re.compile(
         r"huggingface\.co/(?!datasets/|spaces/|papers/|docs/|blog/)[\w.-]+/[\w.-]+|hf\.co/"
         r"|drive\.google\.com|pan\.baidu\.com|onedrive|1drv\.ms|dropbox\.com|zenodo\.org"
-        r"|releases/download|modelscope\.cn|aliyundrive|box\.com",
+        r"|releases/download|modelscope\.cn|aliyundrive|box\.com|storage\.googleapis\.com",
         re.I,
     ),
     "data": re.compile(
         r"huggingface\.co/datasets/|drive\.google\.com|pan\.baidu\.com|onedrive|1drv\.ms"
-        r"|dropbox\.com|zenodo\.org|kaggle\.com|figshare|releases/download|modelscope\.cn",
+        r"|dropbox\.com|zenodo\.org|kaggle\.com|figshare|releases/download|modelscope\.cn"
+        r"|storage\.googleapis\.com",
         re.I,
     ),
 }

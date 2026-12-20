@@ -5,6 +5,7 @@ from scs.probe import (
     is_not_found,
     parse_gitmodules,
     parse_object_sizes,
+    parse_readme_redirects,
     parse_tree,
     readme_oid,
 )
@@ -82,3 +83,21 @@ def test_parse_gitmodules():
         "\turl = https://gitlab.com/foo/bar.git\n"
     )
     assert parse_gitmodules(text) == ["jbayrooti/mbrl-lib", "Owner/Repo-Name"]
+
+
+def test_parse_readme_redirects():
+    readme = (
+        "# Repo\n"
+        "The code has moved [**here**](https://github.com/tal-amir/fswlib).\n"
+        "Moved to [TimeCraft/TimeDP](https://github.com/microsoft/TimeCraft)\n"
+        "Migrated to [https://github.com/Ladbaby/PyOmniTS.git](https://github.com/Ladbaby/PyOmniTS)\n"
+        "Code has been merged into https://github.com/Trustworthy-AI-Group/TransferAttack.\n"
+        "Built upon and migrated to https://github.com/ignored/base.\n"
+        "<!-- moved to https://github.com/ignored/comment -->\n"
+        "Moved to https://github.com/current/repo\n"
+    )
+    assert parse_readme_redirects(readme, current_repo="current/repo") == [
+        "microsoft/TimeCraft",
+        "Ladbaby/PyOmniTS",
+        "Trustworthy-AI-Group/TransferAttack",
+    ]

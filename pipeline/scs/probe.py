@@ -86,6 +86,8 @@ def probe(
                 snap = _best_branch(snap, tmp, now, cfg, score)
             if score is not None and score(snap) == 0:
                 snap = _check_submodules(snap, tmp, cfg, score)
+            if score is not None and score(snap) == 0:
+                snap = _check_readme_redirects(snap, tmp, cfg, score)
         except subprocess.TimeoutExpired:  # 一个仓库超时不能让整次检查中断
             return RepoSnapshot(repo=repo, checked_at=now, exists=False, error="timeout")
         return snap
@@ -148,6 +150,29 @@ def _check_submodules(
         if score(sub_snap) > 0:
             return replace(
                 snap, ext_bytes=sub_snap.ext_bytes, file_count=snap.file_count + sub_snap.file_count
+            )
+    return snap
+
+
+def _check_readme_redirects(
+    snap: RepoSnapshot, path: str, cfg: ProbeConfig, score: CodeScore
+) -> RepoSnapshot:
+    """父仓库没有代码时，检查 README 明确迁移/合并指向的其他 GitHub 仓库（不递归）。"""
+    tree = _git(["ls-tree", "-r", "HEAD"], cwd=path)
+    if tree.returncode != 0:
+        return snap
+    files = parse_tree(tree.stdout)
+    readme = _read_readme(files, path)
+    if not readme:
+        return snap
+    targets = parse_readme_redirects(readme, snap.repo)
+    for target in targets[: cfg.max_branches]:
+        target_snap = probe(target, cfg, score=None)
+        if score(target_snap) > 0:
+            return replace(
+                snap,
+                ext_bytes=target_snap.ext_bytes,
+                file_count=snap.file_count + target_snap.file_count,
             )
     return snap
 
@@ -246,6 +271,36 @@ def parse_gitmodules(text: str) -> list[str]:
         if m:
             repo = m.group(1)
             seen.setdefault(repo.lower(), repo)
+    return list(seen.values())
+
+
+_HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+_README_REDIRECT = re.compile(
+    r"(?:\b(?:moved|migrated|merged|integrated|transferred|relocated)\s+(?:to|into)\b"
+    r"|\b(?:new|official|updated)\s+(?:code\s+)?(?:repo(?:sitory)?|implementation)\s*(?:is\s+)?(?:at|in|:))"
+    r"[^.\n]{0,100}?github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]+)",
+    re.IGNORECASE,
+)
+_REDIRECT_NOT_OWN = re.compile(
+    r"\b(?:based\s+on|built\s+(?:up)?on|adapted\s+from|borrowed\s+from)\b",
+    re.IGNORECASE,
+)
+
+
+def parse_readme_redirects(readme: str, current_repo: str = "") -> list[str]:
+    """从 README 中提取明确迁移/合并指向的 GitHub 仓库（忽略 HTML 注释和自身）。"""
+    text = _HTML_COMMENT.sub("", readme)
+    cur = current_repo.lower()
+    seen: dict[str, str] = {}
+    for line in text.splitlines():
+        if _REDIRECT_NOT_OWN.search(line):
+            continue
+        for m in _README_REDIRECT.finditer(line):
+            repo = m.group(1).rstrip(".,;:/")
+            if repo.lower().endswith(".git"):
+                repo = repo[:-4]
+            if repo and repo.lower() != cur:
+                seen.setdefault(repo.lower(), repo)
     return list(seen.values())
 
 

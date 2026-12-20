@@ -39,6 +39,10 @@ def test_boundary_counts_external_links_and_surveys_with_dedup():
     from scs.checklist import has_download_link
 
     assert has_download_link("Model: https://huggingface.co/org/model") is True
+    assert (
+        has_download_link("Download: https://storage.googleapis.com/librispeech_long/v0_1.tar.gz")
+        is True
+    )
     assert has_download_link("<!-- https://huggingface.co/org/model -->") is False
     assert is_survey_list("org/Awesome-LLM-Judge", "A Paper") is True
     assert is_survey_list("org/myrepo", "A Survey of Methods") is True
@@ -65,7 +69,7 @@ def test_boundary_counts_external_links_and_surveys_with_dedup():
             "t",
             True,
             ext_bytes={".py": 500},
-            readme="Download: https://drive.google.com/abc",
+            readme="Code coming soon! Download: https://drive.google.com/abc",
         ),
         RepoSnapshot("a/empty", "t", True, readme="Code coming soon"),
         RepoSnapshot("a/survey-done", "t", True, ext_bytes={".py": 9000}),
@@ -73,4 +77,15 @@ def test_boundary_counts_external_links_and_surveys_with_dedup():
     site = build_venue(
         CFG.venues["iclr2025"], papers, links, snaps, CFG.classify, date(2026, 11, 8)
     )
-    assert site["boundary"] == {"external": 2, "survey": 1, "either": 2}
+    by_id = {r["paper_id"]: r["status"] for r in site["rows"]}
+    assert by_id == {
+        "arxiv:1": "data_only",  # 综述仓库 / 无承诺外链
+        "arxiv:2": "partial",  # 仍有承诺 + 外链
+        "arxiv:3": "empty",
+        "arxiv:4": "released",
+    }
+    assert site["boundary"] == {"external": 1, "survey": 0, "either": 1}
+    assert (
+        site["undelivered_at"]["5000"]
+        == site["counts"]["empty"] + site["counts"]["partial"] + site["counts"]["gone"]
+    )

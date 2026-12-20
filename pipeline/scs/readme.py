@@ -454,21 +454,38 @@ def threshold_block(sites: list[dict[str, Any]], lang: str, current: int = 5000)
     if b["either"]:
         bad, ext, survey, either = f["bad"], b["external"], b["survey"], b["either"]
         if lang == "zh":
-            note = (
-                f"\n\n另外，当前未兑现的 {_num(bad)} 篇里，有 {_num(ext)} 篇的仓库 README "
-                f"附有外部下载链接（Hugging Face、网盘、Zenodo 等），{_num(survey)} 篇是综述或"
-                f"论文列表仓库（合计去重 {_num(either)} 篇）；把这两类排除在外后，"
-                f"整体未兑现比例从 {_pct(bad, all_n)} 降为 {_pct(bad - either, all_n)}。"
-            )
+            if survey:
+                note = (
+                    f"\n\n另外，当前未兑现的 {_num(bad)} 篇里，有 {_num(ext)} 篇的仓库 README "
+                    f"附有外部下载链接（Hugging Face、网盘、Zenodo 等），{_num(survey)} 篇是综述或"
+                    f"论文列表仓库（合计去重 {_num(either)} 篇）；把这两类排除在外后，"
+                    f"整体未兑现比例从 {_pct(bad, all_n)} 降为 {_pct(bad - either, all_n)}。"
+                )
+            else:
+                note = (
+                    f"\n\n另外，当前未兑现的 {_num(bad)} 篇里，仍有 {_num(ext)} 篇的仓库 README "
+                    f"既写了即将开源、又附有外部下载链接（Hugging Face、网盘、Zenodo 等）；"
+                    f"把它们排除在外后，整体未兑现比例从 {_pct(bad, all_n)} 降为 "
+                    f"{_pct(bad - either, all_n)}。"
+                )
         else:
-            note = (
-                f"\n\nIn addition, among the {_num(bad)} undelivered repositories, "
-                f"{_num(ext)} link external downloads in their README (Hugging Face, "
-                f"cloud drives, Zenodo, etc.) and {_num(survey)} are survey or paper-list "
-                f"repositories ({_num(either)} unique in total); excluding both lowers the "
-                f"overall undelivered share from {_pct(bad, all_n)} to "
-                f"{_pct(bad - either, all_n)}."
-            )
+            if survey:
+                note = (
+                    f"\n\nIn addition, among the {_num(bad)} undelivered repositories, "
+                    f"{_num(ext)} link external downloads in their README (Hugging Face, "
+                    f"cloud drives, Zenodo, etc.) and {_num(survey)} are survey or paper-list "
+                    f"repositories ({_num(either)} unique in total); excluding both lowers the "
+                    f"overall undelivered share from {_pct(bad, all_n)} to "
+                    f"{_pct(bad - either, all_n)}."
+                )
+            else:
+                note = (
+                    f"\n\nIn addition, among the {_num(bad)} undelivered repositories, "
+                    f"{_num(ext)} still combine a pending-code promise with external download "
+                    f"links in their README (Hugging Face, cloud drives, Zenodo, etc.); "
+                    f"excluding them lowers the overall undelivered share from "
+                    f"{_pct(bad, all_n)} to {_pct(bad - either, all_n)}."
+                )
     return f"{T_START}\n{intro}\n\n" + "\n".join(lines) + note + f"\n{T_END}"
 
 

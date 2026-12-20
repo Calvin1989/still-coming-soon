@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from scs.checklist import has_download_link
 from scs.config import ClassifyConfig
 from scs.models import RepoSnapshot, Status, Verdict
 
@@ -23,13 +24,16 @@ def classify(snapshot: RepoSnapshot, cfg: ClassifyConfig) -> Verdict:
     code = bytes_of(snapshot, cfg.code_extensions)
     if code >= cfg.min_code_bytes:
         return Verdict(Status.RELEASED)
-    if bytes_of(snapshot, cfg.data_extensions) >= cfg.min_data_bytes:
+    promise = find_promise(snapshot.readme, cfg.promise_phrases)
+    if bytes_of(snapshot, cfg.data_extensions) >= cfg.min_data_bytes or (
+        not promise and has_download_link(snapshot.readme)
+    ):
         status = Status.DATA_ONLY
     elif code > 0:
         status = Status.PARTIAL
     else:
         status = Status.EMPTY
-    return Verdict(status, promise_text=find_promise(snapshot.readme, cfg.promise_phrases))
+    return Verdict(status, promise_text=promise)
 
 
 def find_promise(readme: str, phrases: tuple[re.Pattern[str], ...]) -> str:

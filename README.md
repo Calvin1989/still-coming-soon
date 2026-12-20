@@ -122,7 +122,7 @@ Among repositories still missing code at day 90: 21.3% by day 180, 34.8% by day 
 | Empty repository | Only a README, a license or images | ✔ |
 | A few lines of code | Some source files, under 5 KB in total | ✔ |
 | Repository gone | The repository does not exist or is private (two checks in a row) | ✔ |
-| Data only | Under 5 KB of source files, but ≥ 100 KB of data or model files | |
+| Data only | Under 5 KB of source files, with ≥ 100 KB of data/model files, an external download link in the README (no pending code promise), or a survey/paper-list repository | |
 | Code released | Source files add up to ≥ 5 KB (front-end libraries from project-page templates do not count) | |
 
 <!-- thresholds:start -->
@@ -163,7 +163,7 @@ All thresholds are in [`pipeline/config.toml`](pipeline/config.toml). The full r
 ## Are you an author?
 
 - **Pushed your code?** You don't need to do anything. The next daily check (02:17 UTC) picks it up and the site updates.
-- **Your code is on another branch?** When the default branch has no code, we check the other branches too (except website branches such as `gh-pages`), and the site links to the branch with the code.
+- **Your code is on another branch?** When the default branch has no code, we check the other branches too (except website branches such as `gh-pages`), `.gitmodules` submodules, and explicit README redirects to another GitHub repository, and the site links to the branch with the code.
 - **Your code is somewhere else?** If it is on Hugging Face or in a different repository than the one we found, use the **"Wrong? Tell us"** link on your paper's entry, which opens an issue with the paper filled in, or [open one here](https://github.com/Calvin1989/still-coming-soon/issues/new?template=wrong-entry.yml). The fix goes into [`data/overrides.jsonl`](data/overrides.jsonl), so it survives the daily re-check, and the entry links to your issue. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The site shows no author names. A repository can be empty for good reasons; the point is the overall picture, not any single paper.

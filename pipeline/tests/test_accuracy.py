@@ -153,6 +153,41 @@ def test_typo_in_repo_name_is_a_fallback():
     assert fallback_repos(link) == ["nvshrao/power-assymetric-conversations"]
 
 
+def test_complete_keeps_hyphen_suffix_variant_but_not_glued_prose():
+    f_suffix = FullText(
+        "arxiv:1",
+        200,
+        (
+            Fragment(
+                "footnote",
+                "",
+                ("https://github.com/ma-kjh/CMA",),
+                "Our code is available at https://github.com/ma-kjh/CMA-OoDD.",
+            ),
+        ),
+    )
+    link = choose_from_fulltext(f_suffix)
+    assert link.repo == "ma-kjh/CMA"
+    assert "ma-kjh/CMA-OoDD" in link.all_repos
+    assert "ma-kjh/CMA-OoDD" in fallback_repos(link)
+
+    f_glued = FullText(
+        "arxiv:2",
+        200,
+        (
+            Fragment(
+                "body",
+                "",
+                ("https://github.com/xichen-fy/Fira",),
+                "Our code is available at https://github.com/xichen-fy/Firapurple.",
+            ),
+        ),
+    )
+    glued_link = choose_from_fulltext(f_glued)
+    assert glued_link.repo == "xichen-fy/Fira"
+    assert "xichen-fy/Firapurple" not in glued_link.all_repos
+
+
 def test_empty_primary_uses_released_alternative():
     link = RepoLink("arxiv:1", "a/proj", ("a/proj", "a/proj-code"))
     snaps = [

@@ -446,3 +446,18 @@ CVPR 2026 一页从 2.6 万像素降到约 7 千，手机上从约 4 万降到 1
   - 开幕后 365 天：**93.5%**（95% 区间 93.2–93.9%，风险集 841）
 - **条件兑现率（推翻了简单跨届比较的直觉）**：开幕后第 90 天仍未兑现的仓库中，到第 180 天有 **21.3%**（95% 区间 19.4–23.2%）补上了代码，到第 365 天有 **34.8%**（95% 区间 32.4–37.1%）补上了代码。
 - **零依赖 SVG 曲线图与自动更新**（`release_time.render_svg`、`readme.release_time_block`）：纯标准库生成 720×300 的阶梯曲线 `docs/images/release-time.{en,zh}.svg`（含 95% Greenwood 置信带与第 90 天展示门槛虚线），并由 `python -m scs readme` 自动更新两个 README 的 `<!-- release-time:start -->` 区块；`daily.yml` 同步纳入这两张 SVG。`release-time.yml` 已设为每周日（UTC 05:23）自动增量补抓新开源仓库与新上线会议，曲线全程无需人工维护。
+
+## 28. 抽查新样本前的分类与抽取收紧（2026-12-20）
+
+在抽取 post-fix 新 holdout 样本之前，先把基线抽查（`data/audit/sample.csv` 19 条 `flagged` 假阳性）和 `release_times` 异常值里暴露的剩余误判来源一次性清理完毕，并对齐 `audit.py` 与分类规则口径：
+
+- **扩展 `data_extensions` 与 `promise_phrases`**（`pipeline/config.toml`）：补入纯表格/矩阵/模型后缀 `.xlsx`、`.xls`、`.mat`、`.onnx`、`.gguf`、`.feather`、`.orc`、`.db`、`.sqlite`、`.sqlite3`（明确不收 `.mp4`/`.avi`/`.mov`/`.wav` 等项目主页演示音视频）；`promise_phrases` 新增 `'currently (?:organizing|cleaning|preparing|refactoring)'`，避免 README 同时写“正在整理代码”和外部数据集链接时被提前归入 `data_only`。
+- **对齐 `DATA_ONLY` 口径**（`classify.py`、`build.py`、`checklist.py`、`readme.py`）：`checklist._LINK_KINDS` 补入 `storage.googleapis.com`（覆盖 GCS 公开数据集/模型链接如 `google-deepmind/librispeech-long`）；代码量不足阈值时，若 README 附有外部下载链接且**无**待发布承诺（`not promise and has_download_link`），或为空综述/论文列表仓库（`build.is_survey_list`），统一归入 `data_only`（不计入未兑现分子，`counts` 与 `undelivered_at` 复用同一个 `_effective_status` 保持一致）。`readme.threshold_block` 在 `survey == 0` 时自动精简文案，仅报告仍带承诺的外部下载边界数。
+  - 按当前快照（相同 `links`）重算 27 届已上线会议：未兑现从 **1,151 / 18,415（6.25%）** 降至 **1,036 / 18,415（5.63%）**（减少 **115** 篇：无承诺外链 91、综述列表 28、新增数据后缀 13，含交叉重叠 3 与其余 2）；剩余边界降至 **26** 篇（均为既写即将开源又附外部下载链接）。
+- **README 迁移链接探测**（`probe.py`）：新增纯函数 `parse_readme_redirects` 与 `_check_readme_redirects`（不递归，最多 `max_branches` 个），在默认分支、其他分支和 `.gitmodules` 子模块都没有代码时，跟随 README 中明确说明已迁移/合并过去的 GitHub 仓库。扫查当前未兑现快照共命中 **4** 个，4/4 均为真实迁移：`aaai2025` `YukhoY/TimeDP → microsoft/TimeCraft`、`icml2025` `qianlima-lab/PyOmniTS → Ladbaby/PyOmniTS`、`iclr2026` `SCUT-MMPR/Graph-CAD → EESJGong/Graph-CAD`、`cvpr2026` `anotherbricki/CA-TTS → alibaba/CA-TTS`。
+- **修复链接抽取误判与后缀丢失**（`links.py`）：
+  - `_iter_candidates` / `choose_from_fulltext` 在 `_complete()` 用超链接短名覆盖原文长名时，若被裁掉的后缀以 `-` 或 `_` 开头（如 `ma-kjh/CMA-OoDD` 被误指 404 超链接 `ma-kjh/CMA` 覆盖），同时把原文长名保留进 `all_repos` 供 `fallback_repos()` 兜底；粘连正文（如 `xichen-fy/Firapurple`）仍不保留。
+  - 收紧 `_NOT_OWN`（增加 `sourced from`、`refers? to`、`(?:uses?|refers?\s+to)\s+(?:the\s+)?author['’]s`，不误伤 `"available from the first author’s GitHub"`）与 `_NOT_OWN_NEAR`（允许 `we directly utilize` 等副词间隔）。
+  - 将 `_AVAILABLE` 里的 `|\(\s*$` 拆回 `_AVAILABLE_NO_PAREN` 供 `_SELF_REFERENCE[1]` 使用，另设两条窄正则：句首/标点后的短标签（`Code (` / `GitHub Repository (`）和区分大小写的资源栏短标签（`Project Page | Code (` / `Model Suite Datasets Code (` / `DPA Code and Model (`），清掉由 `release_times` 异常检查发现的一批第三方工具误挂（含 `iclr2024` SWE-bench → `rubik/radon`、`acl2025` `c2nes/javalang`、`icml2025` `TeaPearce/Censored_Quantile_Regression_NN`、`neurips2025` `diyiiyiii/StyTR-2`、`neurips2025` `Jiayi-Pan/TinyZero`、`icml2024` `xizeroplus/POLY-HOOT`、`neurips2024` `UCSB-NLP-Chang/SemanticSmooth`）。
+- **基线 80 条 `flagged` 样本内存重算**（尚未执行实时迁移/备选仓库探测）：假阳性从 **19/80** 降至 **5/63**（消除 **14/19**），隐含真阳性率从 **61/80（76.3%）** 升至 **58/63（92.1%）**；剩余 5 条中 `n=116` `ma-kjh/CMA` 已进入 `all_repos` 备选（下次实时探测可切到 `CMA-OoDD`），其余 4 条为 `n=4` `afridoc-mt`、`n=37` `DeCoWA`、`n=57` `AceGPT-v2`、`n=198` `GPT-Talker`。
+- 按第 24 节惯例，本次只改代码、配置、测试与文档（同步更新 `README.md`、`README.zh-CN.md`、`web/templates/about.{en,zh}.html`），不手改 `data/links/` 与 `data/snapshots/`，推送后由 GitHub Actions `daily.yml` 统一重跑生效。

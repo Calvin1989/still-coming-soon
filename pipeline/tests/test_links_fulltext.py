@@ -65,6 +65,33 @@ def full(*frags, status=200):
         ("We use the original authors' publicly available code:", False),
         ("For ICLM, we follow the GitHub repository.", False),
         ("As an example, our repository (", True),
+        ("Code (", True),
+        ("The code (", True),
+        ("GitHub Repository (", True),
+        ("Model Suite Datasets Code (", True),
+        ("Project Page | Code (", True),
+        ("Resources: Project page ⋅ Code (", True),
+        ("DPA Code and Model (", True),
+        (
+            "Python code to reproduce all results presented here is available from "
+            "the first author’s GitHub",
+            True,
+        ),
+        ("Our POLY-HOOT implementation uses the author’s implementation (", False),
+        (
+            "Similarly, our base training code also employs a weighted timestep distribution "
+            "for training in",
+            False,
+        ),
+        ("we generally followed this code (", False),
+        ("as specified in their code (", False),
+        ("trained from scratch with the official PyTorch code (", False),
+        ("Radon Documentation, open-source codebase (", False),
+        ("javalang Repository (", False),
+        ("PPO (TinyZero codebase (", False),
+        ("The implementation refers to the author’s code (", False),
+        ("sourced from the official CQRNN repository (", False),
+        ("we directly utilize their publicly available", False),
         (
             "We have open-sourced our code for FlowDec training and inference, along with "
             "pretrained model checkpoints of the FlowDec models listed in this paper, made "

@@ -98,7 +98,6 @@
 {"all_repos": ["SpaceHunterInf/llm_conformity"], "future": false, "paper_id": "arxiv:2410.12428", "repo": "SpaceHunterInf/llm_conformity", "sentence": "Our code is available at: github.com/SpaceHunterInf/llm_conformity", "where": "front"}
 {"all_repos": ["DhananjayAshok/LittleHumanData"], "future": false, "paper_id": "arxiv:2410.13098", "repo": "DhananjayAshok/LittleHumanData", "sentence": "Implementation details are provided in Appendix E, and our code is publicly available github.com/DhananjayAshok/LittleHumanData", "where": "body"}
 {"all_repos": ["luka-group/SudoLM"], "future": false, "paper_id": "arxiv:2410.14676", "repo": "luka-group/SudoLM", "sentence": "Please refer to the Github page for code release: github.com/luka-group/SudoLM", "where": "abstract"}
-{"all_repos": ["c2nes/javalang"], "future": false, "paper_id": "arxiv:2410.14748", "repo": "c2nes/javalang", "sentence": "javalang Repository ( github.com/c2nes/javalang", "where": "body"}
 {"all_repos": ["naist-nlp/mbr-bias-diversity"], "future": false, "paper_id": "arxiv:2410.15021", "repo": "naist-nlp/mbr-bias-diversity", "sentence": "Our code is available at github.com/naist-nlp/mbr-bias-diversity", "where": "abstract"}
 {"all_repos": ["mi-m1/dice"], "future": false, "paper_id": "arxiv:2410.16069", "repo": "mi-m1/dice", "sentence": "github.com/mi-m1/dice", "where": "abstract"}
 {"all_repos": ["ChnQ/SPIN"], "future": false, "paper_id": "arxiv:2410.16672", "repo": "ChnQ/SPIN", "sentence": "Our code is available at github.com/ChnQ/SPIN", "where": "abstract"}

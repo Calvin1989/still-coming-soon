@@ -157,7 +157,6 @@
 {"all_repos": ["eejiarong/GAS"], "future": false, "paper_id": "arxiv:2409.01251", "repo": "eejiarong/GAS", "sentence": "The code is available at github.com/eejiarong/GAS", "where": "abstract"}
 {"all_repos": ["jiangnanhugo/APPS-ODE"], "future": false, "paper_id": "arxiv:2409.01416", "repo": "jiangnanhugo/APPS-ODE", "sentence": "The code is at github.com/jiangnanhugo/APPS-ODE", "where": "body"}
 {"all_repos": ["mengtan00/GeoBEV"], "future": false, "paper_id": "arxiv:2409.01816", "repo": "mengtan00/GeoBEV", "sentence": "The code is available at github.com/mengtan00/GeoBEV", "where": "abstract"}
-{"all_repos": ["amy-hyunji/RouterRetriever"], "future": false, "paper_id": "arxiv:2409.02685", "repo": "amy-hyunji/RouterRetriever", "sentence": "Code github/amy-hyunji/RouterRetriever ( github.com/amy-hyunji/RouterRetriever", "where": "body"}
 {"all_repos": ["enter-i-username/EigenSR"], "future": false, "paper_id": "arxiv:2409.04050", "repo": "enter-i-username/EigenSR", "sentence": "Code — github.com/enter-i-username/EigenSR", "where": "body"}
 {"all_repos": ["koen-47/COLUMBUS"], "future": false, "paper_id": "arxiv:2409.04053", "repo": "koen-47/COLUMBUS", "sentence": "Code — github.com/koen-47/COLUMBUS", "where": "body"}
 {"all_repos": ["TtuHamg/TextToucher"], "future": false, "paper_id": "arxiv:2409.05427", "repo": "TtuHamg/TextToucher", "sentence": "Code is available at: github.com/TtuHamg/TextToucher", "where": "front"}

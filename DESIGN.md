@@ -445,4 +445,4 @@ CVPR 2026 一页从 2.6 万像素降到约 7 千，手机上从约 4 万降到 1
   - 开幕后 180 天：**92.2%**（95% 区间 91.8–92.6%，风险集 1,255）
   - 开幕后 365 天：**93.5%**（95% 区间 93.2–93.9%，风险集 841）
 - **条件兑现率（推翻了简单跨届比较的直觉）**：开幕后第 90 天仍未兑现的仓库中，到第 180 天有 **21.3%**（95% 区间 19.4–23.2%）补上了代码，到第 365 天有 **34.8%**（95% 区间 32.4–37.1%）补上了代码。
-- **零依赖 SVG 曲线图与自动更新**（`release_time.render_svg`、`readme.release_time_block`）：纯标准库生成 720×300 的阶梯曲线 `docs/images/release-time.{en,zh}.svg`（含 95% Greenwood 置信带与第 90 天展示门槛虚线），并由 `python -m scs readme` 自动更新两个 README 的 `<!-- release-time:start -->` 区块；`daily.yml` 同步纳入这两张 SVG。
+- **零依赖 SVG 曲线图与自动更新**（`release_time.render_svg`、`readme.release_time_block`）：纯标准库生成 720×300 的阶梯曲线 `docs/images/release-time.{en,zh}.svg`（含 95% Greenwood 置信带与第 90 天展示门槛虚线），并由 `python -m scs readme` 自动更新两个 README 的 `<!-- release-time:start -->` 区块；`daily.yml` 同步纳入这两张 SVG。`release-time.yml` 已设为每周日（UTC 05:23）自动增量补抓新开源仓库与新上线会议，曲线全程无需人工维护。

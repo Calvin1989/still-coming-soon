@@ -1,8 +1,10 @@
-# 手动触发：用 treeless git clone 回溯各会议已开源仓库的首次代码提交日期。
+# 每周自动增量运行（也可手动触发）：用 treeless git clone 回溯新开源仓库或新上线会议的首次代码提交日期。
 # 结果存到 data/release_times/<venue>.jsonl，供 Kaplan-Meier Time-to-Release 分析使用。
 name: release-time
 
 on:
+  schedule:
+    - cron: "23 5 * * 0"  # 每周日 UTC 05:23（北京时间 13:23），增量补抓
   workflow_dispatch:
     inputs:
       limit:

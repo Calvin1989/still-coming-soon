@@ -36,7 +36,7 @@ These are the accepted papers whose arXiv comment names the conference, about 44
 - **Most of these papers never said “coming soon”.** Only 117 of the 1,162 say the code *will be* released. The rest print the link as the place where the code is.
 - **Conferences differ a lot.** NeurIPS, ICLR and ICML stay between 3% and 5%. AAAI, EMNLP, IJCAI, ECCV and ACM MM reach 10% to 12%.
 
-Share of papers whose own repository still has no code, as of 2026-12-19 (updated daily):
+Share of papers whose own repository still has no code, as of 2026-12-20 (updated daily):
 
 | | 2024 | 2025 | 2026 |
 |---|---:|---:|---:|
@@ -94,6 +94,24 @@ Conferences appear on the site 90 days after they open, so authors have time to 
 
 Corrections by hand: 6 (in [`data/overrides.jsonl`](data/overrides.jsonl)), 0 of them from issues opened by authors or readers.
 <!-- stats:end -->
+
+### Time to release
+
+<!-- release-time:start -->
+<p align="center"><img src="docs/images/release-time.en.svg" width="720" alt="Kaplan-Meier cumulative code release curve"></p>
+
+Based on **18,262 repositories** (17,103 released, 1,159 right-censored undelivered) with first code-commit dates (Kaplan-Meier estimate):
+
+| Horizon | Cumulative released | 95% CI | At risk |
+|---|---:|---:|---:|
+| Opening day or earlier | 83.0% | 82.4–83.5% | 3,107 |
+| Day 30 | 87.1% | 86.6–87.6% | 2,351 |
+| Day 90 | 90.1% | 89.6–90.5% | 1,815 |
+| Day 180 | 92.2% | 91.8–92.6% | 1,255 |
+| Day 365 | 93.5% | 93.2–93.9% | 841 |
+
+Among repositories still missing code at day 90: 21.3% by day 180, 34.8% by day 365.
+<!-- release-time:end -->
 
 ## What counts as “not delivered”
 

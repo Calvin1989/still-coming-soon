@@ -434,3 +434,15 @@ CVPR 2026 一页从 2.6 万像素降到约 7 千，手机上从约 4 万降到 1
 - **抽查复核汇总接口**（`audit.py`、`readme.py`、`cli.py`）：新增 `verify_stats` 和 `summary`，`cmd_audit_score` 自动读取同目录 `verify.csv` 并输出复核进度；新增 `readme.audit_block`（`<!-- audit:start -->` / `<!-- audit:end -->`），仅在 `verify.csv` 全部 40 条由作者人工核完后自动写入带 95% Wilson 置信区间的准确率、召回率与 `flagged` 真阳性率。`data/audit/verify.csv` 保持原样留待作者本人复核，不用 AI 代标充当 ground truth。
 - **Time-to-Release 生存分析**（`release_time.py`、`cli.py`、`.github/workflows/release-time.yml`）：不用等一年积累 `events`，直接用 `git clone --bare --single-branch --filter=blob:none` 配合 `git log --first-parent --reverse --no-renames --name-only --diff-filter=A` 回溯首次出现代码文件的提交日期（`--no-renames` 避免触发 promisor 懒拉取，实测 `Tencent/TFace` 从超时降为 0.16 秒）。统计层实现纯函数 `kaplan_meier`（含 Greenwood 95% 置信区间）与 `conditional_release`（第 90 天仍未兑现仓库在后续 180/365 天的条件兑现率）。
 - **实测烟雾测试**：在 5 个 2024–2025 会议中随机抽取 60 个已开源仓库，**49.5 秒完成 60/60（零出错，平均 0.82 秒/仓库）**，样本中首次代码提交相对开幕日中位数为 -71 天（`<=0d`: 50/60，`<=90d`: 55/60，`<=180d`: 57/60，`<=365d`: 59/60）。全量 27 届会议回溯由手动触发的 `.github/workflows/release-time.yml` 在 GitHub Actions 上执行并提交到 `data/release_times/`。
+
+## 27. 全量 Time-to-Release 生存曲线与 SVG 图表（2026-12-20）
+
+- **全量回溯结果**（`a17aad8`，`release-time.yml` Run #1）：共抓取 **17,072 个**已开源仓库，成功获取首次代码提交日期 **17,070 个（99.99%）**，仅 2 个出错。
+- **Kaplan-Meier 累积兑现率**（合并右删失未兑现仓库后共 **18,262 个**：已兑现 17,103、未兑现 1,159）：
+  - 开幕当天或之前：**83.0%**（95% 区间 82.4–83.5%，风险集 3,107）
+  - 开幕后 30 天：**87.1%**（95% 区间 86.6–87.6%，风险集 2,351）
+  - 开幕后 90 天：**90.1%**（95% 区间 89.6–90.5%，风险集 1,815）
+  - 开幕后 180 天：**92.2%**（95% 区间 91.8–92.6%，风险集 1,255）
+  - 开幕后 365 天：**93.5%**（95% 区间 93.2–93.9%，风险集 841）
+- **条件兑现率（推翻了简单跨届比较的直觉）**：开幕后第 90 天仍未兑现的仓库中，到第 180 天有 **21.3%**（95% 区间 19.4–23.2%）补上了代码，到第 365 天有 **34.8%**（95% 区间 32.4–37.1%）补上了代码。
+- **零依赖 SVG 曲线图与自动更新**（`release_time.render_svg`、`readme.release_time_block`）：纯标准库生成 720×300 的阶梯曲线 `docs/images/release-time.{en,zh}.svg`（含 95% Greenwood 置信带与第 90 天展示门槛虚线），并由 `python -m scs readme` 自动更新两个 README 的 `<!-- release-time:start -->` 区块；`daily.yml` 同步纳入这两张 SVG。

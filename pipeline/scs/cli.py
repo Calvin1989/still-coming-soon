@@ -315,6 +315,16 @@ def cmd_readme(args: argparse.Namespace, cfg: config.Config) -> None:
             a_sum = audit.summary(audit.read_csv(sample_path), audit.read_csv(verify_path))
             if a_sum["verify"]["total"] and a_sum["verify"]["done"] == a_sum["verify"]["total"]:
                 text = readme.replace_block(text, readme.audit_block(a_sum, lang))
+        if readme.R_START in text:
+            obs = release_time.collect_observations(cfg, store.DATA_DIR)
+            if obs:
+                svg_rel = f"docs/images/release-time.{lang}.svg"
+                svg_out = root / svg_rel
+                svg_out.parent.mkdir(parents=True, exist_ok=True)
+                svg_out.write_text(release_time.render_svg(obs, lang=lang), encoding="utf-8")
+                text = readme.replace_block(
+                    text, readme.release_time_block(obs, lang, svg_path=svg_rel)
+                )
         path.write_text(text, encoding="utf-8", newline="\n")
     print(f"readme: 更新了 {len(sites)} 个会议的数字")
 
@@ -337,43 +347,18 @@ def cmd_audit_score(args: argparse.Namespace, cfg: config.Config) -> None:
     print(audit.report(audit.score(audit.read_csv(args.file)), verify_rows))
 
 
-def _release_observations(venue: str, cfg: config.Config, rt_path: Path) -> list[tuple[int, bool]]:
-    vcfg = cfg.venues[venue]
-    cached = {
-        r["repo"].lower(): r
-        for r in (store.read_jsonl(rt_path) if rt_path.exists() else [])
-        if not r.get("error")
-    }
-    snaps = {s.repo.lower(): s for s in store.load_snapshots(venue)}
-    obs: list[tuple[int, bool]] = []
-    for link in store.load_links(venue):
-        snap = snaps.get(link.repo.lower())
-        if snap is None:
-            continue
-        status = classify(snap, cfg.classify).status
-        if status == Status.RELEASED:
-            rec = cached.get(link.repo.lower())
-            if rec and rec.get("first_code"):
-                days = release_time.days_since_conference(vcfg.conference_date, rec["first_code"])
-                obs.append((days, True))
-        elif status in (Status.EMPTY, Status.PARTIAL, Status.GONE):
-            checked = snap.checked_at[:10] or date.today().isoformat()
-            days = release_time.days_since_conference(vcfg.conference_date, checked)
-            obs.append((max(days, 0), False))
-    return obs
-
-
 def cmd_release_time(args: argparse.Namespace, cfg: config.Config) -> None:
     """用 treeless clone 回溯首次代码提交日期，或输出 Kaplan-Meier 兑现曲线。"""
     rt_dir = store.DATA_DIR / "release_times"
     if args.report:
-        venues = [args.venue] if args.venue else sorted(p.stem for p in rt_dir.glob("*.jsonl"))
-        obs: list[tuple[int, bool]] = []
-        for v in venues:
-            path = args.out if (args.venue and args.out) else rt_dir / f"{v}.jsonl"
-            if v in cfg.venues and store.path_for("snapshots", v).exists():
-                obs.extend(_release_observations(v, cfg, path))
+        venues = [args.venue] if args.venue else None
+        rt_override = {args.venue: args.out} if (args.venue and args.out) else None
+        obs = release_time.collect_observations(cfg, store.DATA_DIR, venues, rt_override)
         print(release_time.format_report(obs))
+        if args.svg:
+            args.svg.parent.mkdir(parents=True, exist_ok=True)
+            args.svg.write_text(release_time.render_svg(obs, lang=args.lang), encoding="utf-8")
+            print(f"release-time: 已写出曲线图 {args.svg}")
         return
     if not args.venue:
         raise SystemExit("release-time: 抓取模式需要指定 --venue")
@@ -444,6 +429,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--sample", type=int, default=None, help="随机抽样 N 个已开源仓库")
     p.add_argument("--seed", type=int, default=20261219)
     p.add_argument("--report", action="store_true", help="从已有记录输出 Kaplan-Meier 报告")
+    p.add_argument("--svg", type=Path, default=None, help="报告模式下导出 SVG 曲线图")
+    p.add_argument("--lang", choices=("en", "zh"), default="en")
     p.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
     cfg = config.load()

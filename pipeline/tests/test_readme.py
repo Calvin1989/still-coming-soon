@@ -151,6 +151,19 @@ def test_audit_block_renders_only_when_verify_complete():
     assert "OLD" not in readme.replace_block(text, en)
 
 
+def test_release_time_block():
+    assert readme.release_time_block([], "en") == f"{readme.R_START}\n{readme.R_END}"
+    obs = [(-10, True), (50, True), (100, False), (200, True), (400, False)]
+    en = readme.release_time_block(obs, "en", svg_path="docs/images/release-time.en.svg")
+    assert "docs/images/release-time.en.svg" in en
+    assert "Day 90" in en and "40.0%" in en and "50.0% by day 365" in en
+    zh = readme.release_time_block(obs, "zh", svg_path="docs/images/release-time.zh.svg")
+    assert "docs/images/release-time.zh.svg" in zh
+    assert "开幕后 90 天" in zh and "第 365 天 50.0%" in zh
+    text = f"head\n{readme.R_START}\nOLD\n{readme.R_END}\ntail\n"
+    assert "OLD" not in readme.replace_block(text, zh)
+
+
 def test_coverage_uses_official_counts_and_names_lowest_conferences():
     cov = {
         "iclr2025": {"accepted": 100, "source": "https://a"},

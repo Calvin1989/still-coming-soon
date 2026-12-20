@@ -67,3 +67,16 @@ def test_kaplan_meier_empty():
         {"day": 0, "rate": 0.0, "lo": 0.0, "hi": 0.0, "at_risk": 0},
         {"day": 90, "rate": 0.0, "lo": 0.0, "hi": 0.0, "at_risk": 0},
     ]
+
+
+def test_render_svg():
+    obs = [(-10, True), (50, True), (100, False), (200, True), (400, False)]
+    en = release_time.render_svg(obs, lang="en")
+    assert en.startswith("<svg ") and en.endswith("</svg>")
+    assert "Day 90 shown" in en and "40.0%" in en and "70.0%" in en
+    zh = release_time.render_svg(obs, lang="zh")
+    assert zh.startswith("<svg ") and "90 天展示门槛" in zh
+    empty_en = release_time.render_svg([], lang="en")
+    assert "No data yet" in empty_en
+    empty_zh = release_time.render_svg([], lang="zh")
+    assert "暂无数据" in empty_zh

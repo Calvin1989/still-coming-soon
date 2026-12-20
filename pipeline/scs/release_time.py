@@ -13,9 +13,14 @@ from collections import Counter
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from html import escape
+from pathlib import Path
 from typing import Any
 
-from scs.config import ProbeConfig
+from scs import store
+from scs.classify import classify
+from scs.config import Config, ProbeConfig
+from scs.models import Status
 from scs.probe import _git, _short, ext_of
 
 DEFAULT_HORIZONS = (0, 30, 90, 180, 365)
@@ -171,6 +176,168 @@ def format_report(
                     f"风险集 {row['at_risk']}）"
                 )
     return "\n".join(lines)
+
+
+def collect_observations(
+    cfg: Config,
+    data_dir: Path = store.DATA_DIR,
+    venues: list[str] | None = None,
+    rt_override: dict[str, Path] | None = None,
+) -> list[tuple[int, bool]]:
+    """从 data/release_times 和 data/snapshots 汇总 (days, released) 观测值。"""
+    rt_dir = data_dir / "release_times"
+    if venues is None:
+        if not rt_dir.exists():
+            return []
+        venues = sorted(p.stem for p in rt_dir.glob("*.jsonl"))
+    rt_override = rt_override or {}
+    obs: list[tuple[int, bool]] = []
+    for v in venues:
+        if v not in cfg.venues or not store.path_for("snapshots", v, data_dir).exists():
+            continue
+        rt_path = rt_override.get(v, rt_dir / f"{v}.jsonl")
+        if not rt_path.exists():
+            continue
+        vcfg = cfg.venues[v]
+        cached = {r["repo"].lower(): r for r in store.read_jsonl(rt_path) if not r.get("error")}
+        snaps = {s.repo.lower(): s for s in store.load_snapshots(v, data_dir)}
+        for link in store.load_links(v, data_dir):
+            snap = snaps.get(link.repo.lower())
+            if snap is None:
+                continue
+            status = classify(snap, cfg.classify).status
+            if status == Status.RELEASED:
+                rec = cached.get(link.repo.lower())
+                if rec and rec.get("first_code"):
+                    days = days_since_conference(vcfg.conference_date, rec["first_code"])
+                    obs.append((days, True))
+            elif status in (Status.EMPTY, Status.PARTIAL, Status.GONE):
+                checked = snap.checked_at[:10] or date.today().isoformat()
+                days = days_since_conference(vcfg.conference_date, checked)
+                obs.append((max(days, 0), False))
+    return obs
+
+
+def render_svg(
+    observations: list[tuple[int, bool]],
+    lang: str = "en",
+    max_day: int = 365,
+) -> str:
+    """生成零依赖的 Kaplan-Meier 累积兑现曲线 SVG（含 95% Greenwood 置信带与 90 天标记）。"""
+    w, h = 720, 300
+    ml, mr, mt, mb = 56, 28, 36, 46
+    pw, ph = w - ml - mr, h - mt - mb
+
+    def _x(day: int) -> float:
+        return ml + (max(0, min(day, max_day)) / max_day) * pw
+
+    def _y(rate: float) -> float:
+        return mt + (1.0 - max(0.0, min(rate, 1.0))) * ph
+
+    title = (
+        "会议开幕后累积代码兑现率（Kaplan-Meier）"
+        if lang == "zh"
+        else "Cumulative code release rate after conference opening (Kaplan-Meier)"
+    )
+    xlab = "距会议开幕天数" if lang == "zh" else "Days since conference opening"
+    wait_lbl = "90 天展示门槛" if lang == "zh" else "Day 90 shown"
+    empty_lbl = "暂无数据" if lang == "zh" else "No data yet"
+
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+        f'width="{w}" height="{h}" role="img" aria-label="{escape(title)}">',
+        "<style>",
+        "text{font-family:-apple-system,BlinkMacSystemFont,'IBM Plex Sans',"
+        "'Segoe UI',sans-serif;fill:#1a1a1a}",
+        ".muted{fill:#5c5c5c;font-size:11px}",
+        ".title{font-size:14px;font-weight:600}",
+        ".note{fill:#b91c1c;font-size:11px;font-weight:500}",
+        ".dot-lbl{font-size:11px;font-weight:600}",
+        "</style>",
+        f'<rect width="{w}" height="{h}" fill="#ffffff"/>',
+        f'<text class="title" x="{ml}" y="22">{escape(title)}</text>',
+    ]
+
+    for pct in (0, 25, 50, 75, 100):
+        yy = _y(pct / 100.0)
+        parts.append(
+            f'<line x1="{ml}" y1="{yy:.1f}" x2="{ml + pw}" y2="{yy:.1f}" '
+            f'stroke="#e6e6e6" stroke-width="1"/>'
+        )
+        parts.append(
+            f'<text class="muted" x="{ml - 8}" y="{yy + 4:.1f}" text-anchor="end">{pct}%</text>'
+        )
+
+    for tick in (0, 90, 180, 270, 365):
+        if tick > max_day:
+            continue
+        xx = _x(tick)
+        parts.append(
+            f'<text class="muted" x="{xx:.1f}" y="{mt + ph + 18}" text-anchor="middle">'
+            f"{tick}</text>"
+        )
+    parts.append(
+        f'<text class="muted" x="{ml + pw / 2:.1f}" y="{h - 10}" text-anchor="middle">'
+        f"{escape(xlab)}</text>"
+    )
+
+    if 0 < 90 <= max_day:
+        x90 = _x(90)
+        parts.append(
+            f'<line x1="{x90:.1f}" y1="{mt}" x2="{x90:.1f}" y2="{mt + ph}" '
+            f'stroke="#b91c1c" stroke-width="1" stroke-dasharray="4,3"/>'
+        )
+        parts.append(
+            f'<text class="note" x="{x90 + 5:.1f}" y="{mt + 13}">{escape(wait_lbl)}</text>'
+        )
+
+    if not observations:
+        parts.append(
+            f'<text class="muted" x="{ml + pw / 2:.1f}" y="{mt + ph / 2:.1f}" '
+            f'text-anchor="middle">{escape(empty_lbl)}</text>'
+        )
+        parts.append("</svg>")
+        return "\n".join(parts)
+
+    days = tuple(sorted({0, max_day, *(t for t, rel in observations if rel and 0 < t <= max_day)}))
+    km = kaplan_meier(observations, horizons=days)
+    # 构建阶梯折线（曲线 + 95% 置信带）
+    line_pts: list[tuple[float, float]] = []
+    upper_pts: list[tuple[float, float]] = []
+    lower_pts: list[tuple[float, float]] = []
+    for i, row in enumerate(km):
+        xx = _x(row["day"])
+        if i:
+            prev = km[i - 1]
+            line_pts.append((xx, _y(prev["rate"])))
+            upper_pts.append((xx, _y(prev["hi"])))
+            lower_pts.append((xx, _y(prev["lo"])))
+        line_pts.append((xx, _y(row["rate"])))
+        upper_pts.append((xx, _y(row["hi"])))
+        lower_pts.append((xx, _y(row["lo"])))
+
+    poly = upper_pts + list(reversed(lower_pts))
+    poly_str = " ".join(f"{px:.1f},{py:.1f}" for px, py in poly)
+    line_str = " ".join(f"{px:.1f},{py:.1f}" for px, py in line_pts)
+    parts.append(f'<polygon points="{poly_str}" fill="#1a1a1a" fill-opacity="0.10"/>')
+    parts.append(f'<polyline points="{line_str}" fill="none" stroke="#1a1a1a" stroke-width="2"/>')
+
+    milestones = tuple(d for d in (0, 90, 180, 365) if d <= max_day)
+    m_rows = kaplan_meier(observations, horizons=milestones)
+    for row in m_rows:
+        xx, yy = _x(row["day"]), _y(row["rate"])
+        pct_txt = f"{100 * row['rate']:.1f}%"
+        anchor = "start" if row["day"] == 0 else ("end" if row["day"] == max_day else "middle")
+        dx = 6 if row["day"] == 0 else (-6 if row["day"] == max_day else 0)
+        dy = 16 if row["rate"] > 0.85 else -9
+        parts.append(f'<circle cx="{xx:.1f}" cy="{yy:.1f}" r="3.5" fill="#1a1a1a"/>')
+        parts.append(
+            f'<text class="dot-lbl" x="{xx + dx:.1f}" y="{yy + dy:.1f}" '
+            f'text-anchor="{anchor}">{pct_txt}</text>'
+        )
+
+    parts.append("</svg>")
+    return "\n".join(parts)
 
 
 # ---------- Git I/O ----------

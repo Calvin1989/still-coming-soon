@@ -20,6 +20,8 @@ START, END = "<!-- stats:start -->", "<!-- stats:end -->"
 T_START, T_END = "<!-- thresholds:start -->", "<!-- thresholds:end -->"
 # 人工复核后的抽查准确率区块
 A_START, A_END = "<!-- audit:start -->", "<!-- audit:end -->"
+# Time-to-Release 生存分析区块
+R_START, R_END = "<!-- release-time:start -->", "<!-- release-time:end -->"
 # 比例表里会议的顺序；不在这里的新会议排在最后
 SERIES_ORDER = [
     "neurips",
@@ -37,6 +39,7 @@ SERIES_ORDER = [
 _BLOCK = re.compile(re.escape(START) + r".*?" + re.escape(END), re.DOTALL)
 _T_BLOCK = re.compile(re.escape(T_START) + r".*?" + re.escape(T_END), re.DOTALL)
 _A_BLOCK = re.compile(re.escape(A_START) + r".*?" + re.escape(A_END), re.DOTALL)
+_R_BLOCK = re.compile(re.escape(R_START) + r".*?" + re.escape(R_END), re.DOTALL)
 _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
@@ -482,6 +485,69 @@ def audit_block(s: dict[str, Any], lang: str) -> str:
     return f"{A_START}\n{text}\n{A_END}"
 
 
+def release_time_block(
+    observations: list[tuple[int, bool]],
+    lang: str,
+    svg_path: str = "",
+) -> str:
+    """生成 README 里的 Time-to-Release Kaplan-Meier 生存分析区块。"""
+    if not observations:
+        return f"{R_START}\n{R_END}"
+    from scs import release_time
+
+    n_total = len(observations)
+    n_rel = sum(1 for _, rel in observations if rel)
+    horizons = (0, 30, 90, 180, 365)
+    km = release_time.kaplan_meier(observations, horizons=horizons)
+    cond = release_time.conditional_release(observations, 90, (180, 365))
+    img = (
+        f'<p align="center"><img src="{svg_path}" width="720" '
+        f'alt="Kaplan-Meier cumulative code release curve"></p>\n\n'
+        if svg_path
+        else ""
+    )
+    if lang == "zh":
+        rows = []
+        for r in km:
+            label = "开幕当天或之前" if r["day"] == 0 else f"开幕后 {r['day']} 天"
+            rows.append(
+                f"| {label} | {100 * r['rate']:.1f}% | {100 * r['lo']:.1f}–{100 * r['hi']:.1f}% "
+                f"| {_num(r['at_risk'])} |"
+            )
+        c_parts = [f"第 {r['day']} 天 {100 * r['rate']:.1f}%" for r in cond]
+        c_line = f"开幕后第 90 天仍未兑现的仓库中：{'、'.join(c_parts)} 兑现。" if c_parts else ""
+        text = (
+            f"{img}"
+            f"基于 **{_num(n_total)} 个仓库**（已兑现 {_num(n_rel)}，右删失未兑现 "
+            f"{_num(n_total - n_rel)}）的首次代码提交日期（Kaplan-Meier 估计）：\n\n"
+            "| 时间点 | 累积兑现率 | 95% 区间 | 风险集 |\n"
+            "|---|---:|---:|---:|\n" + "\n".join(rows) + (f"\n\n{c_line}" if c_line else "")
+        )
+    else:
+        rows = []
+        for r in km:
+            label = "Opening day or earlier" if r["day"] == 0 else f"Day {r['day']}"
+            rows.append(
+                f"| {label} | {100 * r['rate']:.1f}% | {100 * r['lo']:.1f}–{100 * r['hi']:.1f}% "
+                f"| {_num(r['at_risk'])} |"
+            )
+        c_parts = [f"{100 * r['rate']:.1f}% by day {r['day']}" for r in cond]
+        c_line = (
+            f"Among repositories still missing code at day 90: {', '.join(c_parts)}."
+            if c_parts
+            else ""
+        )
+        text = (
+            f"{img}"
+            f"Based on **{_num(n_total)} repositories** ({_num(n_rel)} released, "
+            f"{_num(n_total - n_rel)} right-censored undelivered) with first code-commit dates "
+            "(Kaplan-Meier estimate):\n\n"
+            "| Horizon | Cumulative released | 95% CI | At risk |\n"
+            "|---|---:|---:|---:|\n" + "\n".join(rows) + (f"\n\n{c_line}" if c_line else "")
+        )
+    return f"{R_START}\n{text}\n{R_END}"
+
+
 def replace_block(readme: str, new_block: str) -> str:
     """把 README 里对应的区块（按新区块的开始标记判断是哪一个）换成新的。
 
@@ -491,6 +557,8 @@ def replace_block(readme: str, new_block: str) -> str:
         pattern, start, end = _T_BLOCK, T_START, T_END
     elif new_block.startswith(A_START):
         pattern, start, end = _A_BLOCK, A_START, A_END
+    elif new_block.startswith(R_START):
+        pattern, start, end = _R_BLOCK, R_START, R_END
     else:
         pattern, start, end = _BLOCK, START, END
     if not pattern.search(readme):

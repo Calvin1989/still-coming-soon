@@ -209,8 +209,10 @@ def verify_stats(rows: list[dict[str, str]]) -> dict[str, int]:
 def summary(
     sample_rows: list[dict[str, str]],
     verify_rows: list[dict[str, str]] | None = None,
+    blind_rows: list[dict[str, str]] | None = None,
+    label: str = "",
 ) -> dict[str, Any]:
-    """供 README 自动生成的结构化抽查结果。"""
+    """供 README 和关于页自动生成的结构化抽查结果。"""
     s = score(sample_rows)
     links, status = s["links"], s["status"]
     found = links["same"] + links["different"] + links["extra"]
@@ -218,7 +220,7 @@ def summary(
     flagged_ok = status[("flagged", "right")] + status[("flagged", "later")]
     flagged_same = flagged_ok + status[("flagged", "wrong")]
     flagged_all = flagged_same + status[("flagged", "repo")]
-    return {
+    out: dict[str, Any] = {
         "sample_done": s["done"],
         "sample_total": s["total"],
         "precision": (links["same"], found),
@@ -231,6 +233,11 @@ def summary(
             else {"total": 0, "done": 0, "ok": 0, "wrong": 0}
         ),
     }
+    if blind_rows is not None:
+        out["blind"] = agreement(sample_rows, blind_rows)
+    if label:
+        out["label"] = label
+    return out
 
 
 def report(s: dict[str, Any], verify_rows: list[dict[str, str]] | None = None) -> str:

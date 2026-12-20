@@ -1,0 +1,21 @@
+﻿n,venue,paper,title,true_repo,true_has_code,note,checked_at
+1,iclr2025,https://arxiv.org/abs/2503.19218,Analytic DAG Constraints for Differentiable DAG Learning,zzhang1987/AnalyticDAGLearning,无,只有README.md,2026-12-20
+2,acl2025,https://arxiv.org/abs/2411.18797,SEUF: Is Unlearning One Expert Enough for Mixture-of-Experts LLMs?,无,,,2026-12-20
+3,cvpr2026,https://arxiv.org/abs/2603.12138,HATS: Hardness-Aware Trajectory Synthesis for GUI Agents,JiuTian-VL/HATS,有,,2026-12-20
+4,aaai2026,https://arxiv.org/abs/2512.16791,KineST: A Kinematics-guided Spatiotemporal State Space Model for Human Motion Tracking from Sparse Signals,kaka-1314/KineST,有,,2026-12-20
+5,iclr2026,https://arxiv.org/abs/2509.23681,QuantSparse: Comprehensively Compressing Video Diffusion Transformer with Model Quantization and Attention Sparsification,wlfeng0509/QuantSparse,无,只有img,2026-12-20
+6,aaai2026,https://arxiv.org/abs/2504.06753,Detect All-Type Deepfake Audio: Wavelet Prompt Tuning for Enhanced Auditory Perception,无,,,2026-12-20
+7,eccv2024,https://arxiv.org/abs/2407.03886,DSMix: Distortion-Induced Sensitivity Map Based Pre-training for No-Reference Image Quality Assessment,I2-Multimedia-Lab/DSMix,无,,2026-12-20
+8,eccv2024,https://arxiv.org/abs/2409.00845,Image-to-Lidar Relational Distillation for Autonomous Driving Data,无,,,2026-12-20
+9,emnlp2025,https://arxiv.org/abs/2509.19508,STARQA: A Question Answering Dataset for Complex Analytical Reasoning over Structured Databases,salesforce/WikiSQL,有,,2026-12-20
+10,emnlp2024,https://arxiv.org/abs/2410.00558,AMR-Evol: Adaptive Modular Response Evolution Elicits Better Knowledge Distillation for Large Language Models in Code Generation,evalplus/evalplus,有,,2026-12-20
+11,acl2026,https://arxiv.org/abs/2510.07239,Red-Bandit: Test-Time Adaptation for LLM Red-Teaming via Bandit-Guided LoRA Experts,无,,,2026-12-20
+12,emnlp2025,https://arxiv.org/abs/2509.04602,Sali4Vid: Saliency-Aware Video Reweighting and Adaptive Caption Retrieval for Dense Video Captioning,forminju/Sali4Vid,无,只有README.md,2026-12-20
+13,aaai2025,https://arxiv.org/abs/2409.04421,RLPF: Reinforcement Learning from Prediction Feedback for User Summarization with LLMs,无,,,2026-12-20
+14,aaai2025,https://arxiv.org/abs/2412.19543,Diverse Rare Sample Generation with Pretrained GANs,sbrblee/DivRareGen,有,,2026-12-20
+15,iclr2025,https://arxiv.org/abs/2403.14404,Physics-Informed Diffusion Models,jhbastek/PhysicsInformedDiffusionModels,有,,2026-12-20
+16,iccv2025,https://arxiv.org/abs/2507.17436,Dynamic-DINO: Fine-Grained Mixture of Experts Tuning for Real-time Open-Vocabulary Object Detection,wengminghe/Dynamic-DINO,无,,2026-12-20
+17,icml2026,https://arxiv.org/abs/2601.12238,On the Provable Suboptimality of Momentum SGD in Nonstationary Stochastic Optimization,无,,,2026-12-20
+18,acmmm2025,https://arxiv.org/abs/2405.20090,Transfer Attack for Bad and Good: Explain and Boost Adversarial Transferability across Multimodal Large Language Models,无,,,2026-12-20
+19,icml2025,https://arxiv.org/abs/2505.22689,SlimLLM: Accurate Structured Pruning for Large Language Models,无,,,2026-12-20
+20,neurips2025,https://arxiv.org/abs/2510.21379,Cost-Sensitive Freeze-thaw Bayesian Optimization for Efficient Hyperparameter Tuning,db-Lee/CFBO,有,,2026-12-20

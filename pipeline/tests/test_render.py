@@ -252,3 +252,22 @@ def test_render_site_embeds_release_time_and_audit_note(tmp_path):
     zh_about = (tmp_path / "zh" / "about.html").read_text(encoding="utf-8")
     assert "{{" not in en_about and "61/80 = 76%" in en_about and "upper bound" in en_about
     assert "{{" not in zh_about and "61/80 = 76%" in zh_about and "上界" in zh_about
+
+    holdout_sum = {
+        **a_sum,
+        "precision": (64, 65),
+        "recall": (64, 69),
+        "flagged_ppv": (72, 80),
+        "flagged_ppv_same_repo": (72, 78),
+        "label": "2026-12-20",
+        "blind": {"n": 20, "repo_agree": 17, "status_agree": 19, "status_kappa": 0.875},
+    }
+    render_site(
+        [site(rows(), key="iclr2025", name="ICLR 2025", held="2025-04-24")],
+        tmp_path,
+        audit_summary=holdout_sum,
+    )
+    en_about2 = (tmp_path / "about.html").read_text(encoding="utf-8")
+    zh_about2 = (tmp_path / "zh" / "about.html").read_text(encoding="utf-8")
+    assert "72/80 = 90%" in en_about2 and "0.875" in en_about2 and "{{" not in en_about2
+    assert "72/80 = 90%" in zh_about2 and "0.875" in zh_about2 and "{{" not in zh_about2

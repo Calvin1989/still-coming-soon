@@ -273,9 +273,18 @@ def _due_sites(cfg: config.Config) -> tuple[list[dict], list[Upcoming]]:
 
 
 def _load_audit_summary() -> dict | None:
-    """读取 data/audit/sample.csv 和 verify.csv 的抽查汇总；缺文件时返回 None。"""
-    sample_path = store.DATA_DIR / "audit" / "sample.csv"
-    verify_path = store.DATA_DIR / "audit" / "verify.csv"
+    """优先读取修复后独立 holdout 与作者盲标；否则回退到基线 sample.csv + verify.csv。"""
+    audit_dir = store.DATA_DIR / "audit"
+    holdout_path = audit_dir / "holdout_20261220.csv"
+    blind_path = audit_dir / "holdout_blind_20.csv"
+    if holdout_path.exists() and blind_path.exists():
+        return audit.summary(
+            audit.read_csv(holdout_path),
+            blind_rows=audit.read_csv(blind_path),
+            label="2026-12-20",
+        )
+    sample_path = audit_dir / "sample.csv"
+    verify_path = audit_dir / "verify.csv"
     if not (sample_path.exists() and verify_path.exists()):
         return None
     return audit.summary(audit.read_csv(sample_path), audit.read_csv(verify_path))
@@ -335,13 +344,10 @@ def cmd_readme(args: argparse.Namespace, cfg: config.Config) -> None:
         text = readme.replace_block(
             text, readme.threshold_block(sites, lang, cfg.classify.min_code_bytes)
         )
-        if (
-            readme.A_START in text
-            and a_sum is not None
-            and a_sum["verify"]["total"]
-            and a_sum["verify"]["done"] == a_sum["verify"]["total"]
-        ):
-            text = readme.replace_block(text, readme.audit_block(a_sum, lang))
+        if readme.A_START in text and a_sum is not None:
+            new_audit = readme.audit_block(a_sum, lang)
+            if new_audit != f"{readme.A_START}\n{readme.A_END}":
+                text = readme.replace_block(text, new_audit)
         if readme.R_START in text and release_obs:
             svg_rel = f"docs/images/release-time.{lang}.svg"
             svg_out = root / svg_rel

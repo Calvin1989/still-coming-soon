@@ -500,14 +500,57 @@ def _ci_pct(pair: tuple[int, int], lang: str) -> str:
 
 
 def audit_block(s: dict[str, Any], lang: str) -> str:
-    """生成 README 里 audit 标记之间的抽查准确率区块（仅在 verify.csv 全部核完时输出数字）。"""
-    v = s["verify"]
-    if not v["total"] or v["done"] < v["total"]:
-        return f"{A_START}\n{A_END}"
+    """生成 README 里 audit 标记之间的抽查准确率区块。
+
+    优先展示修复后独立 holdout + 作者盲标（s["blind"]）；否则在 verify.csv 全部核完时输出基线结果。
+    """
     prec = _ci_pct(s["precision"], lang)
     rec = _ci_pct(s["recall"], lang)
     ppv = _ci_pct(s["flagged_ppv"], lang)
     ppv_same = _ci_pct(s["flagged_ppv_same_repo"], lang)
+    blind = s.get("blind")
+    if blind and blind.get("n"):
+        bn = blind["n"]
+        repo_ag = f"{blind['repo_agree']}/{bn} = {100 * blind['repo_agree'] / bn:.1f}%"
+        st_ag = f"{blind['status_agree']}/{bn} = {100 * blind['status_agree'] / bn:.1f}%"
+        kappa = "–" if blind["status_kappa"] is None else f"{blind['status_kappa']:.3f}"
+        label = s.get("label") or "2026-12-20"
+        if lang == "zh":
+            text = (
+                f"抽查结果（{label} 修复后独立 holdout，[`data/audit/`](data/audit/)："
+                f"`holdout_20261220.csv` 共 {s['sample_done']} 篇，与 2026-12-17 基线零重叠；"
+                f"作者通过离线盲标页独立复核 `holdout_blind_20.csv` {bn} 篇 — "
+                f"仓库判定一致 {repo_ag}，未兑现判定一致 {st_ag}，Cohen's κ = {kappa}）：\n\n"
+                f"- 链接抽取准确率（`random` 层）：{prec}\n"
+                f"- 链接抽取召回率（`random` 层）：{rec}\n"
+                f"- `flagged` 层真阳性率（含找错仓库）：{ppv}；仅同仓库：{ppv_same}\n\n"
+                "注：修复前基线（2026-12-17 `sample.csv`）的 `flagged` 真阳性率为 "
+                "61/80 = 76%（95% 区间 66–84%），经 `DESIGN.md` 第 24–29 节修复后已升至"
+                "上述水平。全量 200 篇由 LLM 读取一手论文与实时仓库盲标完成，并经作者本人 "
+                f"{bn} 篇盲标交叉核验；分歧复核明细见 [`data/audit/README.md`](data/audit/README.md)。"
+            )
+        else:
+            text = (
+                f"Audit results ({label} post-fix independent holdout, "
+                f"[`data/audit/`](data/audit/): {s['sample_done']} papers in "
+                "`holdout_20261220.csv`, disjoint from the 2026-12-17 baseline; cross-checked "
+                f"by the author blindly labeling {bn} rows in `holdout_blind_20.csv` — "
+                f"{repo_ag} repo agreement, {st_ag} undelivered agreement, "
+                f"Cohen's κ = {kappa}):\n\n"
+                f"- Link extraction precision (`random` stratum): {prec}\n"
+                f"- Link extraction recall (`random` stratum): {rec}\n"
+                f"- Flagged true-positive rate (incl. wrong repo): {ppv}; same repo only: {ppv_same}\n\n"
+                "Note: up from the pre-fix 2026-12-17 baseline (`sample.csv`: "
+                "61/80 = 76%, 95% CI 66–84%) following the fixes in `DESIGN.md` Sections 24–29. "
+                "The full 200-paper pass was LLM-assisted against primary sources and live repos, "
+                f"cross-checked with {bn} human blind labels; adjudication notes are in "
+                "[`data/audit/README.md`](data/audit/README.md)."
+            )
+        return f"{A_START}\n{text}\n{A_END}"
+
+    v = s["verify"]
+    if not v["total"] or v["done"] < v["total"]:
+        return f"{A_START}\n{A_END}"
     if lang == "zh":
         text = (
             f"抽查结果（2026-12-17 基线，[`data/audit/`](data/audit/)：{s['sample_done']} 篇"

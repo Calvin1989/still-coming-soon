@@ -117,8 +117,7 @@ def _ci_str(pair: tuple[int, int], lang: str) -> str:
 def format_audit_note(audit_summary: dict[str, Any] | None, lang: str) -> str:
     """生成关于页的抽查说明 HTML，与 README 的 audit 区块共用同一份数据。"""
     link = '<a href="https://github.com/Calvin1989/still-coming-soon/tree/main/data/audit">data/audit/</a>'
-    v = (audit_summary or {}).get("verify", {})
-    if not audit_summary or not v.get("total") or v.get("done", 0) < v.get("total", 0):
+    if not audit_summary:
         if lang == "zh":
             return f"抽查样本与复核记录见 {link}；复核完成后此处自动显示准确率与真阳性率。"
         return (
@@ -129,6 +128,44 @@ def format_audit_note(audit_summary: dict[str, Any] | None, lang: str) -> str:
     rec = _ci_str(audit_summary["recall"], lang)
     ppv = _ci_str(audit_summary["flagged_ppv"], lang)
     ppv_same = _ci_str(audit_summary["flagged_ppv_same_repo"], lang)
+    blind = audit_summary.get("blind")
+    if blind and blind.get("n"):
+        bn = blind["n"]
+        repo_ag = f"{blind['repo_agree']}/{bn} = {100 * blind['repo_agree'] / bn:.1f}%"
+        st_ag = f"{blind['status_agree']}/{bn} = {100 * blind['status_agree'] / bn:.1f}%"
+        kappa = "–" if blind["status_kappa"] is None else f"{blind['status_kappa']:.3f}"
+        label = audit_summary.get("label") or "2026-12-20"
+        if lang == "zh":
+            return (
+                f"{label} 修复后独立 holdout 抽查（{link}；"
+                f"<code>holdout_20261220.csv</code> {audit_summary['sample_done']} 篇，与 "
+                f"2026-12-17 基线零重叠；作者通过离线盲标页独立复核 "
+                f"<code>holdout_blind_20.csv</code> {bn} 篇，仓库一致 {repo_ag}，"
+                f"未兑现判定一致 {st_ag}，Cohen&rsquo;s &kappa; = {kappa}）："
+                f"链接抽取准确率 {prec}，召回率 {rec}，<code>flagged</code> 层真阳性率 "
+                f"{ppv}（仅同仓库 {ppv_same}；较修复前基线 61/80 = 76% 显著提升）。"
+                "注：全量 200 篇由 LLM 读取一手论文与实时仓库盲标完成，并经作者本人 "
+                f"{bn} 篇盲标交叉核验。"
+            )
+        return (
+            f"In a {audit_summary['sample_done']}-paper post-fix independent holdout audit on "
+            f"{label} ({link}; <code>holdout_20261220.csv</code>, disjoint from the 2026-12-17 "
+            f"baseline; cross-checked by the author blindly labeling {bn} rows in "
+            f"<code>holdout_blind_20.csv</code> — {repo_ag} repo agreement, {st_ag} undelivered "
+            f"agreement, Cohen&rsquo;s &kappa; = {kappa}), link extraction precision was {prec}, "
+            f"recall was {rec}, and the flagged true-positive rate was {ppv} "
+            f"(same repo only: {ppv_same}; up from the pre-fix 61/80 = 76% baseline). "
+            "The full 200-paper pass was LLM-assisted against primary sources and "
+            f"cross-checked with {bn} human blind labels."
+        )
+    v = audit_summary.get("verify", {})
+    if not v.get("total") or v.get("done", 0) < v.get("total", 0):
+        if lang == "zh":
+            return f"抽查样本与复核记录见 {link}；复核完成后此处自动显示准确率与真阳性率。"
+        return (
+            f"Audit samples and verification records live in {link}; precision, recall, and "
+            "flagged true-positive rates appear here once verification completes."
+        )
     if lang == "zh":
         return (
             f"2026-12-17 的 {audit_summary['sample_done']} 篇基线抽查（{link}；"

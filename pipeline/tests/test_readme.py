@@ -157,6 +157,21 @@ def test_audit_block_renders_only_when_verify_complete():
     text = f"head\n{readme.A_START}\nOLD\n{readme.A_END}\ntail\n"
     assert "OLD" not in readme.replace_block(text, en)
 
+    holdout = {
+        "sample_done": 200,
+        "precision": (64, 65),
+        "recall": (64, 69),
+        "flagged_ppv": (72, 80),
+        "flagged_ppv_same_repo": (72, 78),
+        "verify": {"total": 0, "done": 0, "ok": 0, "wrong": 0},
+        "label": "2026-12-20",
+        "blind": {"n": 20, "repo_agree": 17, "status_agree": 19, "status_kappa": 0.875},
+    }
+    zh_h = readme.audit_block(holdout, "zh")
+    assert "Cohen's κ = 0.875" in zh_h and "72/80 = 90%" in zh_h and "72/78 = 92%" in zh_h
+    en_h = readme.audit_block(holdout, "en")
+    assert "Cohen's κ = 0.875" in en_h and "72/80 = 90%" in en_h and "holdout_blind_20.csv" in en_h
+
 
 def test_release_time_block():
     assert readme.release_time_block([], "en") == f"{readme.R_START}\n{readme.R_END}"

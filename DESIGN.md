@@ -490,3 +490,19 @@ CVPR 2026 一页从 2.6 万像素降到约 7 千，手机上从约 4 万降到 1
   - `CITATION.cff` 补齐 `version: "2026.12"` 与 `date-released: "2026-12-20"`，新增 `.zenodo.json` 声明数据集元数据与相关链接。
   - 新增 `release.yml`：推送 `v*` 标签时自动生成最新 `papers.csv`，打包轻量研究归档 `still-coming-soon-<tag>-dataset.zip`（含 `papers.csv`、`data/links`、`data/snapshots`、`data/release_times`、`data/events`、`data/coverage.json`、`data/overrides.jsonl`、`data/audit`、双语 KM SVG、`CITATION.cff`、`.zenodo.json`、`LICENSE`，不含体积较大的 `data/papers` 与 `data/fulltext`），自动挂载到 GitHub Release，供研究者下载及 Zenodo 自动签发 DOI。
 - **本地 `.git` 清理**：执行 `git gc --prune=now` 回收孤立的 `tmp_pack_RcXEMA` 与散对象。
+
+## 31. 修复后独立 Holdout 抽查与作者人工盲标（2026-12-20）
+
+线上 `daily.yml` 完成全库重算（`309dc30`：32,002 篇论文、18,397 篇有自有仓库、未兑现 **1,032 / 5.6%**）后，对新规则完成了与基线零重叠的独立 holdout 审计与作者本人盲标：
+
+- **独立 Holdout（`data/audit/holdout_20261220.csv`）**：用新种子 `20261220` 排除基线 `sample.csv` 全部 200 篇后抽取 120 篇 `random` + 80 篇 `flagged`。由 LLM 在隐藏 `stratum`/`our_*` 下读取一手原文判定 `true_repo`，再实时浅克隆 141 个候选仓库（零出错）并盲评 `true_has_code`（随后修正了 8 条证据包摘要截断与 1 条未按子目录 `SK-VQA` 统计的标注，全部经完整原文与实时克隆复核确认）：
+  - 链接抽取 Precision（`random`）：**64/65 = 98%**（95% 区间 92–100%）
+  - 链接抽取 Recall（`random`）：**64/69 = 93%**（95% 区间 84–97%）
+  - `flagged` 真阳性率（含找错仓库）：**72/80 = 90%**（95% 区间 81–95%），较基线 **61/80 = 76%** 提升 **14 个百分点**
+  - `flagged` 真阳性率（仅同仓库）：**72/78 = 92%**（95% 区间 84–96%）
+  - `random` 状态判断一致：**64/64 = 100%**
+- **作者人工盲标（`data/audit/holdout_blind_20.csv`）**：作者通过完全隐藏程序和 LLM 判定的离线网页独立标注前 20 篇（原始记录原样保存）：
+  - 仓库判定一致：**17/20 = 85.0%**
+  - 未兑现判定一致：**19/20 = 95.0%**（**Cohen's κ = 0.875**）
+  - 3 条分歧复核记录见 `data/audit/README.md`。
+- **自动同步**：`cli._load_audit_summary`、`readme.audit_block` 和 `render.format_audit_note` 已升级为优先展示 `holdout_20261220.csv` + `holdout_blind_20.csv`，README 与网站 About 页共用同一份结构化数据。

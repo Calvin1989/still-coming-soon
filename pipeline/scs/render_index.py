@@ -210,12 +210,71 @@ def _upcoming_note(items: list[Upcoming], t: dict[str, Any], wait_days: int) -> 
     return f'<p class="upcoming">{escape(t["upcoming"]).format(wait=wait_days, items=names)}</p>'
 
 
+def release_time_section(
+    observations: list[tuple[int, bool]],
+    groups: dict[str, list[tuple[int, bool]]] | None,
+    lang: str,
+    root: str,
+    t: dict[str, Any],
+) -> str:
+    """首页和年份页的 Time-to-Release Kaplan-Meier 生存曲线区块。"""
+    if not observations:
+        return ""
+    from scs import release_time
+
+    km = {r["day"]: r for r in release_time.kaplan_meier(observations, (0, 90, 365))}
+    cond = {r["day"]: r for r in release_time.conditional_release(observations, 90, (365,))}
+    note = t["rt_note"].format(
+        n=f"{len(observations):,}",
+        d0=f"{100 * km[0]['rate']:.1f}%",
+        d90=f"{100 * km[90]['rate']:.1f}%",
+        d365=f"{100 * km[365]['rate']:.1f}%",
+        cond=f"{100 * cond[365]['rate']:.1f}%",
+    )
+    table = ""
+    if groups:
+        rows_html = []
+        for key, en_name, zh_name, _ in release_time.TIERS:
+            g_obs = groups.get(key)
+            if not g_obs:
+                continue
+            g_km = {r["day"]: r for r in release_time.kaplan_meier(g_obs, (0, 90, 365))}
+            g_cond = {r["day"]: r for r in release_time.conditional_release(g_obs, 90, (365,))}
+            name = zh_name if lang == "zh" else en_name
+            rows_html.append(
+                f'<tr><th scope="row">{escape(name)}</th>'
+                f"<td>{100 * g_km[0]['rate']:.1f}%</td>"
+                f"<td>{100 * g_km[90]['rate']:.1f}%</td>"
+                f"<td>{100 * g_km[365]['rate']:.1f}%</td>"
+                f"<td><b>{100 * g_cond[365]['rate']:.1f}%</b></td></tr>"
+            )
+        if rows_html:
+            table = (
+                f'<div class="trend-scroll"><table class="rt-table"><thead><tr>'
+                f'<th scope="col">{escape(t["rt_col_field"])}</th>'
+                f'<th scope="col">{escape(t["rt_col_d0"])}</th>'
+                f'<th scope="col">{escape(t["rt_col_d90"])}</th>'
+                f'<th scope="col">{escape(t["rt_col_d365"])}</th>'
+                f'<th scope="col">{escape(t["rt_col_cond"])}</th>'
+                f"</tr></thead><tbody>{''.join(rows_html)}</tbody></table></div>"
+            )
+    return (
+        f'<section class="release-time"><h2>{escape(t["rt_title"])}</h2>'
+        f'<p class="note">{escape(note)}</p>'
+        f'<img src="{root}static/release-time.{lang}.svg" alt="{escape(t["rt_alt"])}" '
+        f'width="720">'
+        f"{table}"
+        f'<p class="caveat">{escape(t["rt_caveat"])}</p></section>'
+    )
+
+
 def year_content(
     year: str,
     sites: list[dict[str, Any]],
     upcoming: list[Upcoming],
     t: dict[str, Any],
     wait_days: int,
+    release_section: str = "",
 ) -> str:
     """一个年份页的完整内容。sites、upcoming 是所有年份的，用于对比表和标签。"""
     group = sorted((s for s in sites if year_of(s) == year), key=rate)
@@ -237,6 +296,7 @@ def year_content(
         f'<section class="hero"><h1>{escape(hero(group, t))}</h1>'
         f"<p>{escape(t['lede_index'])}</p></section>"
         f"{trend}"
+        f"{release_section}"
         f"{year_tabs(shown, year, t)}"
         f'<p class="year-note">{escape(note)}</p>'
         + (f'<ul class="venues">{blocks}</ul>' if blocks else "")

@@ -135,6 +135,23 @@ a.cell:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
 .trend td.soon { color: var(--muted); font-size: var(--t-small); white-space: nowrap; }
 .trend td.none { color: var(--cell); }
 
+/* ---------- Time-to-Release 生存曲线 ---------- */
+
+.release-time { margin: 44px 0 0; }
+.release-time h2 { margin: 0; font: 400 var(--t-lead)/1.2 var(--serif); }
+.release-time .note { margin: 6px 0 14px; max-width: 680px; color: var(--muted); font-size: 15px; }
+.release-time img {
+  max-width: 100%; height: auto; display: block; margin: 14px 0; border: 1px solid var(--rule);
+}
+.release-time table { border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums lining-nums; }
+.release-time th, .release-time td {
+  padding: 8px 28px 8px 0; border-bottom: 1px solid var(--rule);
+  text-align: left; font-weight: 400; font-size: 15px; white-space: nowrap;
+}
+.release-time thead th { border-bottom: 2px solid var(--ink); font-weight: 600; font-size: 14px; }
+.release-time tbody th { font-family: var(--serif); }
+.release-time .caveat { margin: 10px 0 0; max-width: 680px; color: var(--muted); font-size: var(--t-small); }
+
 /* ---------- 年份标签：像报纸的分栏标题 ---------- */
 
 .years {

@@ -461,3 +461,19 @@ CVPR 2026 一页从 2.6 万像素降到约 7 千，手机上从约 4 万降到 1
   - 将 `_AVAILABLE` 里的 `|\(\s*$` 拆回 `_AVAILABLE_NO_PAREN` 供 `_SELF_REFERENCE[1]` 使用，另设两条窄正则：句首/标点后的短标签（`Code (` / `GitHub Repository (`）和区分大小写的资源栏短标签（`Project Page | Code (` / `Model Suite Datasets Code (` / `DPA Code and Model (`），清掉由 `release_times` 异常检查发现的一批第三方工具误挂（含 `iclr2024` SWE-bench → `rubik/radon`、`acl2025` `c2nes/javalang`、`icml2025` `TeaPearce/Censored_Quantile_Regression_NN`、`neurips2025` `diyiiyiii/StyTR-2`、`neurips2025` `Jiayi-Pan/TinyZero`、`icml2024` `xizeroplus/POLY-HOOT`、`neurips2024` `UCSB-NLP-Chang/SemanticSmooth`）。
 - **基线 80 条 `flagged` 样本内存重算**（尚未执行实时迁移/备选仓库探测）：假阳性从 **19/80** 降至 **5/63**（消除 **14/19**），隐含真阳性率从 **61/80（76.3%）** 升至 **58/63（92.1%）**；剩余 5 条中 `n=116` `ma-kjh/CMA` 已进入 `all_repos` 备选（下次实时探测可切到 `CMA-OoDD`），其余 4 条为 `n=4` `afridoc-mt`、`n=37` `DeCoWA`、`n=57` `AceGPT-v2`、`n=198` `GPT-Talker`。
 - 按第 24 节惯例，本次只改代码、配置、测试与文档（同步更新 `README.md`、`README.zh-CN.md`、`web/templates/about.{en,zh}.html`），不手改 `data/links/` 与 `data/snapshots/`，推送后由 GitHub Actions `daily.yml` 统一重跑生效。
+
+## 29. Time-to-Release 方法学完善、分领域曲线、网站同步与 CSV 增强（2026-12-20）
+
+在第 27 节 Kaplan-Meier 全量生存曲线与第 28 节 `DATA_ONLY` 口径对齐之后，补齐方法学披露、分领域可视化和网站/公开数据同步：
+
+- **修复 merge commit 盲区**（`release_time.fetch_release_date`）：`git log --first-parent` 增加 `-m`，避免仓库先建空 README、再经 PR merge 提交首批代码时被 Git 默认跳过。
+- **与 `build.py` 口径完全对齐**（`release_time._venue_observations`）：复用 `build._snapshot_for` 和 `build._effective_status`，使右删失未兑现数（1,036）与 `build_venue` 严格一致，并剔除了混在 NLP 领域中的综述论文列表仓库（NLP 的 90→365 天条件兑现率因此从粗算的 24.1% 校准为 **30.5%**，仍显著低于 ML 的 43.0%）。
+- **显式披露 `commit date ≠ public date` 偏倚**：在 `README.md`、`README.zh-CN.md`、`about.{en,zh}.html` 与网站首页 KM 区块统一注明——`first_code` 取自 Git 提交时间而非仓库转为公开的时间，因此“开幕当天兑现率”是真实公开率的上界。
+- **分领域 4 曲线 Kaplan-Meier SVG 与报表**（`release_time.TIERS`、`collect_by_tier`、`render_svg`、`readme.release_time_block`）：零依赖生成 720×336 的 `docs/images/release-time.{en,zh}.svg`（总体粗黑线 + 95% 置信带 + 四领域细线与顶部图例）。校准后的全量结果（`n=18,136`：已兑现 17,100，右删失未兑现 1,036）：
+  - **全部**：开幕当天 **83.5%**（83.0–84.1%）、第 90 天 **90.7%**（90.2–91.1%）、第 365 天 **94.2%**（93.8–94.5%）；第 90 天未交里第 180 天 **22.9%**（20.9–25.0%）、第 365 天 **37.4%**（34.9–39.8%）。
+  - **机器学习（NeurIPS/ICLR/ICML，n=8,606）**：开幕 87.9% / 第 90 天 93.6% / 第 365 天 96.4%；第 90 天未交→365 天 **43.0%**。
+  - **计算机视觉（CVPR/ICCV/ECCV，n=4,061）**：开幕 78.2% / 第 90 天 87.6% / 第 365 天 92.3%；第 90 天未交→365 天 **38.0%**。
+  - **自然语言处理（ACL/EMNLP，n=2,725）**：开幕 85.4% / 第 90 天 90.8% / 第 365 天 93.6%；第 90 天未交→365 天 **30.5%**。
+  - **综合与多媒体（AAAI/IJCAI/ACM MM，n=2,744）**：开幕 75.8% / 第 90 天 85.9% / 第 365 天 90.6%；第 90 天未交→365 天 **33.3%**。
+- **网站与 README 同步**（`render.py`、`render_index.py`、`cli.py`、`web/i18n.json`、`web/static/style.css`）：首页和各年份页在逐年对比表下方新增 `.release-time` 区块（嵌入分领域 KM SVG、4 领域汇总表与偏倚注记）；`about.{en,zh}.html` 移除写死的抽查数字，改由 `render.format_audit_note` 自动注入 `{{audit_note}}`（与 README 共用同一份 `audit.summary`）。
+- **增强公开数据导出 `papers.csv`**（`render_extra.py`）：新增 `conference_date`、`future`、`first_code_date` 三列，便于外部研究者直接复现全部表格与 Kaplan-Meier 生存曲线（为后续 Zenodo DOI 快照做准备）。

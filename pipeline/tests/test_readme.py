@@ -164,9 +164,17 @@ def test_release_time_block():
     en = readme.release_time_block(obs, "en", svg_path="docs/images/release-time.en.svg")
     assert "docs/images/release-time.en.svg" in en
     assert "Day 90" in en and "40.0%" in en and "50.0% by day 365" in en
+    assert "upper bound" in en
     zh = readme.release_time_block(obs, "zh", svg_path="docs/images/release-time.zh.svg")
     assert "docs/images/release-time.zh.svg" in zh
     assert "开幕后 90 天" in zh and "第 365 天 50.0%" in zh
+    assert "上界" in zh
+    groups = {"ml": [(-10, True), (200, True)], "nlp": [(100, False), (400, False)]}
+    en_g = readme.release_time_block(obs, "en", groups=groups)
+    assert "By research area:" in en_g and "ML (NeurIPS/ICLR/ICML)" in en_g
+    assert "NLP (ACL/EMNLP)" in en_g
+    zh_g = readme.release_time_block(obs, "zh", groups=groups)
+    assert "分领域对比：" in zh_g and "机器学习（NeurIPS/ICLR/ICML）" in zh_g
     text = f"head\n{readme.R_START}\nOLD\n{readme.R_END}\ntail\n"
     assert "OLD" not in readme.replace_block(text, zh)
 

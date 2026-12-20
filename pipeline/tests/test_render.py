@@ -217,3 +217,38 @@ def test_about_page_fills_in_coverage_numbers():
     for lang in ("zh", "en"):
         text = about_content(lang, numbers)
         assert "{{" not in text and "47%" in text
+
+
+def test_render_site_embeds_release_time_and_audit_note(tmp_path):
+    obs = [(-10, True), (50, True), (100, False), (200, True), (400, False)]
+    groups = {"ml": [(-10, True), (50, True)], "nlp": [(100, False), (400, False)]}
+    a_sum = {
+        "sample_done": 200,
+        "precision": (68, 68),
+        "recall": (68, 75),
+        "flagged_ppv": (61, 80),
+        "flagged_ppv_same_repo": (61, 77),
+        "verify": {"total": 40, "done": 40, "ok": 39, "wrong": 1},
+    }
+    render_site(
+        [site(rows(), key="iclr2025", name="ICLR 2025", held="2025-04-24")],
+        tmp_path,
+        release_obs=obs,
+        release_groups=groups,
+        audit_summary=a_sum,
+    )
+    en_svg = tmp_path / "static" / "release-time.en.svg"
+    zh_svg = tmp_path / "static" / "release-time.zh.svg"
+    assert en_svg.exists() and zh_svg.exists()
+    assert 'data-tier="ml"' in en_svg.read_text(encoding="utf-8")
+
+    en_index = (tmp_path / "index.html").read_text(encoding="utf-8")
+    zh_index = (tmp_path / "zh" / "index.html").read_text(encoding="utf-8")
+    assert 'class="release-time"' in en_index and 'src="static/release-time.en.svg"' in en_index
+    assert "ML (NeurIPS/ICLR/ICML)" in en_index and "upper bound" in en_index
+    assert 'src="../static/release-time.zh.svg"' in zh_index and "上界" in zh_index
+
+    en_about = (tmp_path / "about.html").read_text(encoding="utf-8")
+    zh_about = (tmp_path / "zh" / "about.html").read_text(encoding="utf-8")
+    assert "{{" not in en_about and "61/80 = 76%" in en_about and "upper bound" in en_about
+    assert "{{" not in zh_about and "61/80 = 76%" in zh_about and "上界" in zh_about

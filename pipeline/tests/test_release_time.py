@@ -80,3 +80,68 @@ def test_render_svg():
     assert "No data yet" in empty_en
     empty_zh = release_time.render_svg([], lang="zh")
     assert "暂无数据" in empty_zh
+
+
+def test_tier_of_and_multi_tier_svg():
+    assert release_time.tier_of("iclr2025") == "ml"
+    assert release_time.tier_of("eccv2026") == "cv"
+    assert release_time.tier_of("emnlp2024") == "nlp"
+    assert release_time.tier_of("acmmm2025") == "ai"
+    assert release_time.tier_of("unknown2025") == ""
+
+    obs = [(-10, True), (50, True), (100, False), (200, True), (400, False)]
+    groups = {
+        "ml": [(-10, True), (50, True)],
+        "cv": [(100, False), (200, True)],
+        "nlp": [(400, False)],
+        "ai": [(-5, True), (150, True)],
+    }
+    en = release_time.render_svg(obs, lang="en", groups=groups)
+    assert 'height="336"' in en
+    for tier in ("ml", "cv", "nlp", "ai"):
+        assert f'data-tier="{tier}"' in en
+    assert "All" in en and "AI &amp; MM" in en
+    zh = release_time.render_svg(obs, lang="zh", groups=groups)
+    assert "机器学习" in zh and "自然语言处理" in zh and "综合/多媒体" in zh
+
+    report = release_time.format_report(obs, groups=groups)
+    assert "分领域 Kaplan-Meier" in report and "自然语言处理" in report
+
+
+def test_load_first_code_dates(tmp_path):
+    rt_dir = tmp_path / "release_times"
+    rt_dir.mkdir()
+    (rt_dir / "iclr2025.jsonl").write_text(
+        '{"repo":"Org/Repo","first_commit":"2025-01-01","first_code":"2025-02-01","error":""}\n'
+        '{"repo":"Org/Bad","first_commit":"","first_code":"","error":"timeout"}\n'
+        '{"repo":"Org/NoCode","first_commit":"2025-01-01","first_code":"","error":""}\n',
+        encoding="utf-8",
+    )
+    assert release_time.load_first_code_dates(tmp_path) == {("iclr2025", "org/repo"): "2025-02-01"}
+
+
+def test_fetch_release_date_passes_m_flag(monkeypatch):
+    from scs.config import ProbeConfig
+
+    seen_args = []
+
+    class FakeProc:
+        def __init__(self, rc=0, stdout="", stderr=""):
+            self.returncode = rc
+            self.stdout = stdout
+            self.stderr = stderr
+
+    def fake_git(args, cwd=None, timeout=60):
+        seen_args.append(args)
+        if args[0] == "log":
+            return FakeProc(stdout="COMMIT 2025-02-01T00:00:00+00:00\ntrain.py\n")
+        return FakeProc()
+
+    monkeypatch.setattr(release_time, "_git", fake_git)
+    cfg = ProbeConfig(
+        workers=1, timeout_seconds=10, blob_limit_bytes=1024, readme_chars=100, max_listing_files=10
+    )
+    res = release_time.fetch_release_date("a/b", cfg, CODE_EXTS)
+    assert res["first_code"] == "2025-02-01"
+    log_cmd = next(a for a in seen_args if a[0] == "log")
+    assert "--first-parent" in log_cmd and "-m" in log_cmd

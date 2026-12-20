@@ -272,10 +272,22 @@ def _due_sites(cfg: config.Config) -> tuple[list[dict], list[Upcoming]]:
     return sites, upcoming
 
 
+def _load_audit_summary() -> dict | None:
+    """读取 data/audit/sample.csv 和 verify.csv 的抽查汇总；缺文件时返回 None。"""
+    sample_path = store.DATA_DIR / "audit" / "sample.csv"
+    verify_path = store.DATA_DIR / "audit" / "verify.csv"
+    if not (sample_path.exists() and verify_path.exists()):
+        return None
+    return audit.summary(audit.read_csv(sample_path), audit.read_csv(verify_path))
+
+
 def cmd_render(args: argparse.Namespace, cfg: config.Config) -> None:
     """渲染已到展示时间、且已生成数据的会议（按 config.toml 里的顺序）。"""
     sites, upcoming = _due_sites(cfg)
     promise = re.compile("|".join(p.pattern for p in cfg.classify.promise_phrases), re.IGNORECASE)
+    release_obs = release_time.collect_observations(cfg, store.DATA_DIR)
+    release_groups = release_time.collect_by_tier(cfg, store.DATA_DIR)
+    release_dates = release_time.load_first_code_dates(store.DATA_DIR)
     pages = render_site(
         sites,
         args.out,
@@ -285,6 +297,10 @@ def cmd_render(args: argparse.Namespace, cfg: config.Config) -> None:
         cfg.wait_days,
         cfg.site_url,
         store.load_coverage(),
+        release_obs=release_obs,
+        release_groups=release_groups,
+        release_dates=release_dates,
+        audit_summary=_load_audit_summary(),
     )
     print(f"render: {len(sites)} 个会议，生成了 {len(pages)} 个页面，输出到 {args.out}")
 
@@ -300,6 +316,8 @@ def cmd_readme(args: argparse.Namespace, cfg: config.Config) -> None:
     corrections = (len(fixes), sum(1 for o in fixes.values() if o.issue))
     coverage = store.load_coverage()
     release_obs = release_time.collect_observations(cfg, store.DATA_DIR)
+    release_groups = release_time.collect_by_tier(cfg, store.DATA_DIR)
+    a_sum = _load_audit_summary()
     for lang, name in (("en", "README.md"), ("zh", "README.zh-CN.md")):
         path = root / name
         text = path.read_text(encoding="utf-8")
@@ -317,19 +335,26 @@ def cmd_readme(args: argparse.Namespace, cfg: config.Config) -> None:
         text = readme.replace_block(
             text, readme.threshold_block(sites, lang, cfg.classify.min_code_bytes)
         )
-        sample_path = store.DATA_DIR / "audit" / "sample.csv"
-        verify_path = store.DATA_DIR / "audit" / "verify.csv"
-        if readme.A_START in text and sample_path.exists() and verify_path.exists():
-            a_sum = audit.summary(audit.read_csv(sample_path), audit.read_csv(verify_path))
-            if a_sum["verify"]["total"] and a_sum["verify"]["done"] == a_sum["verify"]["total"]:
-                text = readme.replace_block(text, readme.audit_block(a_sum, lang))
+        if (
+            readme.A_START in text
+            and a_sum is not None
+            and a_sum["verify"]["total"]
+            and a_sum["verify"]["done"] == a_sum["verify"]["total"]
+        ):
+            text = readme.replace_block(text, readme.audit_block(a_sum, lang))
         if readme.R_START in text and release_obs:
             svg_rel = f"docs/images/release-time.{lang}.svg"
             svg_out = root / svg_rel
             svg_out.parent.mkdir(parents=True, exist_ok=True)
-            svg_out.write_text(release_time.render_svg(release_obs, lang=lang), encoding="utf-8")
+            svg_out.write_text(
+                release_time.render_svg(release_obs, lang=lang, groups=release_groups),
+                encoding="utf-8",
+            )
             text = readme.replace_block(
-                text, readme.release_time_block(release_obs, lang, svg_path=svg_rel)
+                text,
+                readme.release_time_block(
+                    release_obs, lang, svg_path=svg_rel, groups=release_groups
+                ),
             )
         path.write_text(text, encoding="utf-8", newline="\n")
     print(f"readme: 更新了 {len(sites)} 个会议的数字")
@@ -360,10 +385,14 @@ def cmd_release_time(args: argparse.Namespace, cfg: config.Config) -> None:
         venues = [args.venue] if args.venue else None
         rt_override = {args.venue: args.out} if (args.venue and args.out) else None
         obs = release_time.collect_observations(cfg, store.DATA_DIR, venues, rt_override)
-        print(release_time.format_report(obs))
+        groups = None if args.venue else release_time.collect_by_tier(cfg, store.DATA_DIR)
+        print(release_time.format_report(obs, groups=groups))
         if args.svg:
             args.svg.parent.mkdir(parents=True, exist_ok=True)
-            args.svg.write_text(release_time.render_svg(obs, lang=args.lang), encoding="utf-8")
+            args.svg.write_text(
+                release_time.render_svg(obs, lang=args.lang, groups=groups),
+                encoding="utf-8",
+            )
             print(f"release-time: 已写出曲线图 {args.svg}")
         return
     if not args.venue:

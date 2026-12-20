@@ -19,6 +19,7 @@ FEED_ENTRIES = 50
 # 公开数据里每篇论文的字段（网站数据里还有文件列表等，太大，不放进 CSV）
 CSV_FIELDS = (
     "venue",
+    "conference_date",
     "paper_id",
     "title",
     "url",
@@ -26,7 +27,9 @@ CSV_FIELDS = (
     "repo",
     "branch",
     "path",
+    "future",
     "promised_days",
+    "first_code_date",
     "last_commit",
     "paper_sentence",
 )
@@ -117,17 +120,28 @@ def robots(site_url: str) -> str:
     return f"User-agent: *\nAllow: /\nSitemap: {site_url}sitemap.xml\n"
 
 
-def papers_csv(sites: list[dict[str, Any]]) -> str:
+def papers_csv(
+    sites: list[dict[str, Any]],
+    release_dates: dict[tuple[str, str], str] | None = None,
+) -> str:
     """所有会议、所有论文一张表（包括没给仓库但说了会开源的论文）。"""
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=CSV_FIELDS, extrasaction="ignore", lineterminator="\n")
     w.writeheader()
+    dates = release_dates or {}
     for s in sites:
+        venue = s["venue"]
+        conf_date = s.get("conference_date", "")
         for r in all_rows(s):
+            repo = r.get("repo", "")
+            future = "" if "future" not in r else ("true" if r["future"] else "false")
             w.writerow(
                 {
                     **r,
-                    "venue": s["venue"],
+                    "venue": venue,
+                    "conference_date": conf_date,
+                    "future": future,
+                    "first_code_date": dates.get((venue, repo.lower()), "") if repo else "",
                     "paper_sentence": r.get("paper_sentence") or r.get("evidence", ""),
                 }
             )

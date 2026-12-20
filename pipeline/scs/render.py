@@ -38,6 +38,7 @@ from scs.render_index import (
     default_year,
     not_delivered,
     other_years,
+    release_time_section,
     with_repo,
     year_content,
     year_page,
@@ -101,10 +102,59 @@ def coverage_numbers(sites: list[dict[str, Any]], coverage: dict[str, Any]) -> d
     }
 
 
+def _ci_str(pair: tuple[int, int], lang: str) -> str:
+    from scs.readme import wilson
+
+    k, n = pair
+    if not n:
+        return "–"
+    lo, hi = wilson(k, n)
+    if lang == "zh":
+        return f"{k}/{n} = {100 * k / n:.0f}%（95% 区间 {100 * lo:.0f}–{100 * hi:.0f}%）"
+    return f"{k}/{n} = {100 * k / n:.0f}% (95% CI {100 * lo:.0f}–{100 * hi:.0f}%)"
+
+
+def format_audit_note(audit_summary: dict[str, Any] | None, lang: str) -> str:
+    """生成关于页的抽查说明 HTML，与 README 的 audit 区块共用同一份数据。"""
+    link = '<a href="https://github.com/Calvin1989/still-coming-soon/tree/main/data/audit">data/audit/</a>'
+    v = (audit_summary or {}).get("verify", {})
+    if not audit_summary or not v.get("total") or v.get("done", 0) < v.get("total", 0):
+        if lang == "zh":
+            return f"抽查样本与复核记录见 {link}；复核完成后此处自动显示准确率与真阳性率。"
+        return (
+            f"Audit samples and verification records live in {link}; precision, recall, and "
+            "flagged true-positive rates appear here once verification completes."
+        )
+    prec = _ci_str(audit_summary["precision"], lang)
+    rec = _ci_str(audit_summary["recall"], lang)
+    ppv = _ci_str(audit_summary["flagged_ppv"], lang)
+    ppv_same = _ci_str(audit_summary["flagged_ppv_same_repo"], lang)
+    if lang == "zh":
+        return (
+            f"2026-12-17 的 {audit_summary['sample_done']} 篇基线抽查（{link}；"
+            f"<code>verify.csv</code> {v['done']}/{v['total']} 条已对照实时论文原文与 "
+            f"GitHub 仓库复核，一致 {v['ok']}、更正 {v['wrong']}）："
+            f"链接抽取准确率 {prec}，召回率 {rec}，<code>flagged</code> 层真阳性率 "
+            f"{ppv}（仅同仓库 {ppv_same}）。"
+            "两遍核查均由 LLM 读取一手来源完成；抽查发现的共性问题已修复，"
+            "修复后的独立新样本抽查待补。"
+        )
+    return (
+        f"In a {audit_summary['sample_done']}-paper baseline audit on 2026-12-17 ({link}; "
+        f"{v['done']}/{v['total']} rows in <code>verify.csv</code> re-checked against live "
+        f"arXiv text and GitHub repositories, {v['ok']} confirmed and {v['wrong']} corrected), "
+        f"link extraction precision was {prec}, recall was {rec}, and the flagged true-positive "
+        f"rate was {ppv} (same repo only: {ppv_same}). "
+        "Both passes were performed by LLMs inspecting primary sources; fixes for the common "
+        "failure modes found have since landed, and a fresh post-fix holdout audit is pending."
+    )
+
+
 def about_content(lang: str, numbers: dict[str, str] | None = None) -> str:
-    """关于页。模板里的 {{coverage}} 这类占位符换成实际数字。"""
+    """关于页。模板里的 {{coverage}}、{{audit_note}} 这类占位符换成实际内容。"""
     text = (WEB_DIR / "templates" / f"about.{lang}.html").read_text(encoding="utf-8")
-    for key, value in (numbers or {}).items():
+    merged = {"audit_note": format_audit_note(None, lang), **(numbers or {})}
+    for key, value in merged.items():
         text = text.replace("{{" + key + "}}", value)
     return text
 
@@ -163,13 +213,21 @@ def render_site(
     wait_days: int = 0,
     site_url: str = "",
     coverage: dict[str, Any] | None = None,
+    release_obs: list[tuple[int, bool]] | None = None,
+    release_groups: dict[str, list[tuple[int, bool]]] | None = None,
+    release_dates: dict[tuple[str, str], str] | None = None,
+    audit_summary: dict[str, Any] | None = None,
 ) -> list[Path]:
     """sites：各会议 build 生成的数据。promise：README 里承诺短语的正则，用来做荧光笔标记。
 
     coverage：data/coverage.json，各会议的官方录用数，用来在关于页写覆盖率。
-
     upcoming：已配置但还没到展示时间的会议，在对应年份里列出上线日期。
+    release_obs / release_groups：Time-to-Release 生存分析观测值与分领域分组。
+    release_dates：{(venue, repo_lower): first_code_date}，写入公开 papers.csv。
+    audit_summary：抽查汇总字典，自动填入关于页。
     """
+    from scs import release_time
+
     upcoming = list(upcoming)
     years = years_of(sites, upcoming)
     home = default_year(sites, upcoming)
@@ -183,20 +241,37 @@ def render_site(
     events = all_events(sites)
     numbers = coverage_numbers(sites, coverage or {})
     written = []
+    shutil.copytree(WEB_DIR / "static", out_dir / "static", dirs_exist_ok=True)
     for lang in LANGS:
         t = strings[lang]
         folder = out_dir if lang == "en" else out_dir / lang
         folder.mkdir(parents=True, exist_ok=True)
         root = "" if lang == "en" else "../"
         script = f'<script src="{root}static/app.js"></script>'
+        rt_section = ""
+        if release_obs:
+            svg_path = out_dir / "static" / f"release-time.{lang}.svg"
+            svg_path.parent.mkdir(parents=True, exist_ok=True)
+            svg_path.write_text(
+                release_time.render_svg(release_obs, lang=lang, groups=release_groups),
+                encoding="utf-8",
+            )
+            written.append(svg_path)
+            rt_section = release_time_section(release_obs, release_groups, lang, root, t)
+        lang_numbers = {**numbers, "audit_note": format_audit_note(audit_summary, lang)}
         pages = [
-            ("index.html", t["title_index"], year_content(home, sites, upcoming, t, wait_days), "")
+            (
+                "index.html",
+                t["title_index"],
+                year_content(home, sites, upcoming, t, wait_days, release_section=rt_section),
+                "",
+            )
         ]
         pages += [
             (
                 year_page(y),
                 t["title_year"].format(year=y),
-                year_content(y, sites, upcoming, t, wait_days),
+                year_content(y, sites, upcoming, t, wait_days, release_section=rt_section),
                 "",
             )
             for y in years
@@ -210,7 +285,7 @@ def render_site(
             )
             for s in sites
         ]
-        pages.append(("about.html", t["title_about"], about_content(lang, numbers), ""))
+        pages.append(("about.html", t["title_about"], about_content(lang, lang_numbers), ""))
         pages.append(
             ("changes.html", t["title_changes"], changes_content(events, t, today, root), "")
         )
@@ -221,8 +296,7 @@ def render_site(
                 encoding="utf-8",
             )
             written.append(path)
-    shutil.copytree(WEB_DIR / "static", out_dir / "static", dirs_exist_ok=True)
-    written += _extras(sites, events, out_dir, strings["en"], site_url, today, pages)
+    written += _extras(sites, events, out_dir, strings["en"], site_url, today, pages, release_dates)
     return written
 
 
@@ -234,10 +308,11 @@ def _extras(
     site_url: str,
     today: str,
     pages: list[tuple[str, str, str, str]],
+    release_dates: dict[tuple[str, str], str] | None = None,
 ) -> list[Path]:
     """RSS、sitemap、公开数据、徽章。"""
     files: dict[str, str] = {
-        "data/papers.csv": papers_csv(sites),
+        "data/papers.csv": papers_csv(sites, release_dates=release_dates),
         **{f"data/{s['venue']}.json": json.dumps(s, ensure_ascii=False) for s in sites},
         **{f"badge/{s['venue']}.json": badge(s) for s in sites},
     }

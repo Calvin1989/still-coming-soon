@@ -541,8 +541,9 @@ def release_time_block(
     observations: list[tuple[int, bool]],
     lang: str,
     svg_path: str = "",
+    groups: dict[str, list[tuple[int, bool]]] | None = None,
 ) -> str:
-    """生成 README 里的 Time-to-Release Kaplan-Meier 生存分析区块。"""
+    """生成 README 里的 Time-to-Release Kaplan-Meier 生存分析区块（含分领域对比与方法注记）。"""
     if not observations:
         return f"{R_START}\n{R_END}"
     from scs import release_time
@@ -558,6 +559,20 @@ def release_time_block(
         if svg_path
         else ""
     )
+    tier_rows: list[str] = []
+    if groups:
+        for key, en_name, zh_name, _ in release_time.TIERS:
+            g_obs = groups.get(key)
+            if not g_obs:
+                continue
+            g_km = {r["day"]: r for r in release_time.kaplan_meier(g_obs, (0, 90, 365))}
+            g_cond = {r["day"]: r for r in release_time.conditional_release(g_obs, 90, (365,))}
+            label = zh_name if lang == "zh" else en_name
+            tier_rows.append(
+                f"| {label} | {_num(len(g_obs))} | {100 * g_km[0]['rate']:.1f}% | "
+                f"{100 * g_km[90]['rate']:.1f}% | {100 * g_km[365]['rate']:.1f}% | "
+                f"{100 * g_cond[365]['rate']:.1f}% |"
+            )
     if lang == "zh":
         rows = []
         for r in km:
@@ -567,13 +582,27 @@ def release_time_block(
                 f"| {_num(r['at_risk'])} |"
             )
         c_parts = [f"第 {r['day']} 天 {100 * r['rate']:.1f}%" for r in cond]
-        c_line = f"开幕后第 90 天仍未兑现的仓库中：{'、'.join(c_parts)} 兑现。" if c_parts else ""
+        c_line = (
+            f"\n\n开幕后第 90 天仍未兑现的仓库中：{'、'.join(c_parts)} 兑现。" if c_parts else ""
+        )
+        t_block = (
+            "\n\n分领域对比：\n\n"
+            "| 领域 | 仓库数 | 开幕当天 | 第 90 天 | 第 365 天 | 第 90 天未交→365 天补交 |\n"
+            "|---|---:|---:|---:|---:|---:|\n" + "\n".join(tier_rows)
+            if tier_rows
+            else ""
+        )
+        caveat = (
+            "\n\n注：首次代码日期取自 Git 提交时间（commit date），而非仓库转为公开的时间；"
+            "若作者会前在私有仓库开发、会后才设为公开，仍会被计入“开幕当天或之前”，"
+            "因此开幕当天兑现率是实际公开率的上界。"
+        )
         text = (
             f"{img}"
             f"基于 **{_num(n_total)} 个仓库**（已兑现 {_num(n_rel)}，右删失未兑现 "
             f"{_num(n_total - n_rel)}）的首次代码提交日期（Kaplan-Meier 估计）：\n\n"
             "| 时间点 | 累积兑现率 | 95% 区间 | 风险集 |\n"
-            "|---|---:|---:|---:|\n" + "\n".join(rows) + (f"\n\n{c_line}" if c_line else "")
+            "|---|---:|---:|---:|\n" + "\n".join(rows) + c_line + t_block + caveat
         )
     else:
         rows = []
@@ -585,9 +614,22 @@ def release_time_block(
             )
         c_parts = [f"{100 * r['rate']:.1f}% by day {r['day']}" for r in cond]
         c_line = (
-            f"Among repositories still missing code at day 90: {', '.join(c_parts)}."
+            f"\n\nAmong repositories still missing code at day 90: {', '.join(c_parts)}."
             if c_parts
             else ""
+        )
+        t_block = (
+            "\n\nBy research area:\n\n"
+            "| Area | Repos | Opening day | Day 90 | Day 365 | Day 90→365 released |\n"
+            "|---|---:|---:|---:|---:|---:|\n" + "\n".join(tier_rows)
+            if tier_rows
+            else ""
+        )
+        caveat = (
+            "\n\nNote: first code dates come from git commit dates, not when a repository "
+            "was switched from private to public; repositories developed privately before the "
+            "conference and opened later still count as opening day or earlier, so the "
+            "opening-day share is an upper bound on true public availability."
         )
         text = (
             f"{img}"
@@ -595,7 +637,7 @@ def release_time_block(
             f"{_num(n_total - n_rel)} right-censored undelivered) with first code-commit dates "
             "(Kaplan-Meier estimate):\n\n"
             "| Horizon | Cumulative released | 95% CI | At risk |\n"
-            "|---|---:|---:|---:|\n" + "\n".join(rows) + (f"\n\n{c_line}" if c_line else "")
+            "|---|---:|---:|---:|\n" + "\n".join(rows) + c_line + t_block + caveat
         )
     return f"{R_START}\n{text}\n{R_END}"
 

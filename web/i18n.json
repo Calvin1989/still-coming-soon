@@ -92,7 +92,16 @@
     "paper_link": "Paper on arXiv",
     "no_link_short": "No repository link in the paper",
     "expand_all": "Expand all",
-    "collapse_all": "Collapse all"
+    "collapse_all": "Collapse all",
+    "rt_title": "Time to release",
+    "rt_note": "Tracking {n} repositories by first code commit (Kaplan-Meier): {d0} have code by opening day, {d90} by day 90, and {d365} by day 365. Among those still missing code at day 90, {cond} release by day 365.",
+    "rt_caveat": "Note: first code dates come from git commit dates, not when a repository became public; repos developed privately before the conference and opened later still count as opening day or earlier, so the opening-day share is an upper bound on true public availability.",
+    "rt_alt": "Kaplan-Meier cumulative code release curve by research area",
+    "rt_col_field": "Research area",
+    "rt_col_d0": "Opening day",
+    "rt_col_d90": "Day 90",
+    "rt_col_d365": "Day 365",
+    "rt_col_cond": "Day 90 → 365"
   },
   "zh": {
     "lang_name": "中文",
@@ -173,6 +182,15 @@
     "paper_link": "arXiv 论文",
     "no_link_short": "论文里没有仓库链接",
     "expand_all": "全部展开",
-    "collapse_all": "全部收起"
+    "collapse_all": "全部收起",
+    "rt_title": "代码放出时间",
+    "rt_note": "按首次代码提交日期追踪 {n} 个仓库（Kaplan-Meier）：开幕当天已有 {d0} 兑现，第 90 天升至 {d90}，第 365 天达 {d365}。第 90 天仍未兑现的仓库里，有 {cond} 在第 365 天前补上。",
+    "rt_caveat": "注：首次代码日期取自 Git 提交时间（commit date），而非仓库转为公开的时间；若作者会前在私有仓库开发、会后才设为公开，仍会被计入“开幕当天或之前”，因此开幕当天兑现率是实际公开率的上界。",
+    "rt_alt": "按领域划分的 Kaplan-Meier 累积代码兑现曲线",
+    "rt_col_field": "领域",
+    "rt_col_d0": "开幕当天",
+    "rt_col_d90": "第 90 天",
+    "rt_col_d365": "第 365 天",
+    "rt_col_cond": "第 90 天未交→365 天"
   }
 }

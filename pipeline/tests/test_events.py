@@ -116,13 +116,15 @@ def test_sitemap_lists_both_languages():
 def test_csv_has_every_paper():
     site = {
         "venue": "iclr2025",
+        "conference_date": "2025-04-24",
         "rows": [
             {
                 "paper_id": "1",
                 "title": "T",
                 "url": "u",
-                "repo": "a/b",
+                "repo": "A/B",
                 "status": "empty",
+                "future": True,
                 "promised_days": 3,
             }
         ],
@@ -137,9 +139,17 @@ def test_csv_has_every_paper():
             }
         ],
     }
-    rows = list(csv.DictReader(io.StringIO(papers_csv([site]))))
+    rows = list(
+        csv.DictReader(
+            io.StringIO(papers_csv([site], release_dates={("iclr2025", "a/b"): "2025-03-01"}))
+        )
+    )
     assert [(r["paper_id"], r["status"]) for r in rows] == [("1", "empty"), ("2", "no_link")]
+    assert rows[0]["conference_date"] == "2025-04-24"
+    assert rows[0]["future"] == "true"
+    assert rows[0]["first_code_date"] == "2025-03-01"
     assert rows[1]["paper_sentence"] == "soon"
+    assert rows[1]["future"] == "" and rows[1]["first_code_date"] == ""
 
 
 def test_badge_shows_share_not_delivered():

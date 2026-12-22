@@ -31,17 +31,17 @@ We found **32,002 accepted papers** on arXiv from 27 editions of NeurIPS, ICLR, 
 
 These are the accepted papers whose arXiv comment names the conference, about 44% of all accepted papers (21% to 67% by conference, see the details below). The papers we did not find may differ: authors who note the conference on arXiv may be more willing to release code, which would make the shares below too low. This matters most for ACM MM and IJCAI, where coverage is lowest.
 
-- **1,031 of those repositories still have no code.** They are empty, hold a few lines, or no longer exist. 647 of them have been waiting for more than a year.
-- **Most code arrives by opening day, yet a third of day-90 holdouts still ship later.** Tracking the same repositories by first code commit (Kaplan-Meier): 83.5% have code by opening day, 90.7% by day 90, and 94.2% by day 365; among those still missing code at day 90, 22.9% release by day 180 and 37.4% by day 365 (see curve below).
-- **Most of these papers never said “coming soon”.** Only 109 of the 1,031 say the code *will be* released. The rest print the link as the place where the code is.
+- **1,030 of those repositories still have no code.** They are empty, hold a few lines, or no longer exist. 645 of them have been waiting for more than a year.
+- **Most code arrives by opening day, yet a third of day-90 holdouts still ship later.** Tracking the same repositories by first code commit (Kaplan-Meier): 83.6% have code by opening day, 90.7% by day 90, and 94.2% by day 365; among those still missing code at day 90, 22.9% release by day 180 and 37.4% by day 365 (see curve below).
+- **Most of these papers never said “coming soon”.** Only 110 of the 1,030 say the code *will be* released. The rest print the link as the place where the code is.
 - **Conferences differ a lot.** NeurIPS, ICLR and ICML stay between 3% and 5%. ICCV, IJCAI, AAAI, ECCV and ACM MM reach 7% to 11%.
 
-Share of papers whose own repository still has no code, as of 2026-12-21 (updated daily):
+Share of papers whose own repository still has no code, as of 2026-12-22 (updated daily):
 
 | | 2024 | 2025 | 2026 |
 |---|---:|---:|---:|
-| NeurIPS | 3.3% | 3.3% | from Mar 6 |
-| ICLR | 3.5% | 3.7% | 3.4% |
+| NeurIPS | 3.3% | 3.2% | from Mar 6 |
+| ICLR | 3.5% | 3.6% | 3.5% |
 | ICML | 3.2% | 2.8% | 4.8% |
 | CVPR | 5.3% | 6.6% | 7.7% |
 | ICCV | – | 7.2% | – |
@@ -51,7 +51,7 @@ Share of papers whose own repository still has no code, as of 2026-12-21 (update
 | AAAI | 6.6% | 8.3% | 10.0% |
 | IJCAI | 3.6% | 9.7% | 9.4% |
 | ACM MM | 11.2% | 9.2% | from Feb 8 |
-| **All** | **5.3%** | **5.3%** | **6.4%** |
+| **All** | **5.3%** | **5.2%** | **6.4%** |
 
 Conferences appear on the site 90 days after they open, so authors have time to tidy up. The [website](https://calvin1989.github.io/still-coming-soon/) has the live numbers and every paper behind them.
 
@@ -60,7 +60,7 @@ Conferences appear on the site 90 days after they open, so authors have time to 
 
 | Conference | Accepted (official) | Found on arXiv | Coverage | With their own repository | Empty | A few lines | Gone | Not delivered | 95% interval |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| ICLR 2026 | [5,355](https://blog.iclr.cc/2026/03/31/a-retrospective-on-the) | 2,097 | 39.2% | 1,292 | 32 | 0 | 12 | 44 (3.4%) | 2.5–4.5% |
+| ICLR 2026 | [5,355](https://blog.iclr.cc/2026/03/31/a-retrospective-on-the) | 2,097 | 39.2% | 1,292 | 32 | 1 | 12 | 45 (3.5%) | 2.6–4.6% |
 | ICML 2026 | [6,352](https://aip.riken.jp/news/icml2026/) | 2,607 | 41.0% | 1,490 | 51 | 0 | 20 | 71 (4.8%) | 3.8–6.0% |
 | ACL 2026 | [2,296](https://aclanthology.org/2026.acl-short.0.pdf) | 1,047 | 45.6% | 682 | 25 | 1 | 11 | 37 (5.4%) | 4.0–7.4% |
 | CVPR 2026 | [4,089](https://cvpr.thecvf.com/Conferences/2026/News/Closing) | 1,933 | 47.3% | 897 | 59 | 2 | 8 | 69 (7.7%) | 6.1–9.6% |
@@ -68,8 +68,8 @@ Conferences appear on the site 90 days after they open, so authors have time to 
 | AAAI 2026 | [4,167](https://aip.riken.jp/news/aaai26) | 1,570 | 37.7% | 908 | 66 | 0 | 25 | 91 (10.0%) | 8.2–12.1% |
 | ECCV 2026 | [2,883](https://ami.kaist.ac.kr/383fdae6-c854-80d9-b502-c3bc8667f84c) | 1,235 | 42.8% | 506 | 44 | 1 | 7 | 52 (10.3%) | 7.9–13.2% |
 | ICML 2025 | [3,260](https://en.wikipedia.org/wiki/International_Conference_on_Machine_Learning) | 1,321 | 40.5% | 783 | 16 | 0 | 6 | 22 (2.8%) | 1.9–4.2% |
-| NeurIPS 2025 | [5,290](https://media.neurips.cc/Conferences/NeurIPS2025/press/NeurIPS2025-Fact_Sheet.pdf) | 2,350 | 44.4% | 1,404 | 31 | 1 | 14 | 46 (3.3%) | 2.5–4.3% |
-| ICLR 2025 | [3,704](https://media.iclr.cc/Conferences/ICLR2025/ICLR2025_Fact_Sheet.pdf) | 1,626 | 43.9% | 1,020 | 22 | 4 | 12 | 38 (3.7%) | 2.7–5.1% |
+| NeurIPS 2025 | [5,290](https://media.neurips.cc/Conferences/NeurIPS2025/press/NeurIPS2025-Fact_Sheet.pdf) | 2,350 | 44.4% | 1,404 | 30 | 1 | 14 | 45 (3.2%) | 2.4–4.3% |
+| ICLR 2025 | [3,704](https://media.iclr.cc/Conferences/ICLR2025/ICLR2025_Fact_Sheet.pdf) | 1,626 | 43.9% | 1,020 | 22 | 4 | 11 | 37 (3.6%) | 2.6–5.0% |
 | ACL 2025 | [1,699](https://www.aclweb.org/adminwiki/index.php/2025Q3_Reports:_General_Chair) | 947 | 55.7% | 612 | 25 | 1 | 6 | 32 (5.2%) | 3.7–7.3% |
 | CVPR 2025 | [2,878](https://voxel51.com/blog/opening-remarks-from-cvpr-2025) | 1,395 | 48.5% | 654 | 35 | 3 | 5 | 43 (6.6%) | 4.9–8.7% |
 | EMNLP 2025 | [1,809](https://aclanthology.org/2026.acl-long.2189.pdf) | 926 | 51.2% | 606 | 32 | 0 | 9 | 41 (6.8%) | 5.0–9.0% |
@@ -100,15 +100,15 @@ Corrections by hand: 6 (in [`data/overrides.jsonl`](data/overrides.jsonl)), 0 of
 <!-- release-time:start -->
 <p align="center"><img src="docs/images/release-time.en.svg" width="720" alt="Kaplan-Meier cumulative code release curve"></p>
 
-Based on **18,116 repositories** (17,085 released, 1,031 right-censored undelivered) with first code-commit dates (Kaplan-Meier estimate):
+Based on **18,114 repositories** (17,084 released, 1,030 right-censored undelivered) with first code-commit dates (Kaplan-Meier estimate):
 
 | Horizon | Cumulative released | 95% CI | At risk |
 |---|---:|---:|---:|
-| Opening day or earlier | 83.5% | 83.0–84.1% | 2,981 |
-| Day 30 | 87.7% | 87.2–88.2% | 2,225 |
-| Day 90 | 90.7% | 90.3–91.1% | 1,689 |
-| Day 180 | 92.8% | 92.4–93.2% | 1,146 |
-| Day 365 | 94.2% | 93.8–94.5% | 745 |
+| Opening day or earlier | 83.6% | 83.0–84.1% | 2,979 |
+| Day 30 | 87.7% | 87.2–88.2% | 2,224 |
+| Day 90 | 90.7% | 90.3–91.1% | 1,688 |
+| Day 180 | 92.8% | 92.4–93.2% | 1,145 |
+| Day 365 | 94.2% | 93.8–94.5% | 743 |
 
 Among repositories still missing code at day 90: 22.9% by day 180, 37.4% by day 365.
 
@@ -116,7 +116,7 @@ By research area:
 
 | Area | Repos | Opening day | Day 90 | Day 365 | Day 90→365 released |
 |---|---:|---:|---:|---:|---:|
-| ML (NeurIPS/ICLR/ICML) | 8,591 | 87.9% | 93.6% | 96.4% | 43.1% |
+| ML (NeurIPS/ICLR/ICML) | 8,589 | 88.0% | 93.6% | 96.4% | 43.2% |
 | CV (CVPR/ICCV/ECCV) | 4,059 | 78.3% | 87.7% | 92.4% | 38.1% |
 | NLP (ACL/EMNLP) | 2,724 | 85.4% | 90.7% | 93.5% | 30.6% |
 | AI & MM (AAAI/IJCAI/ACM MM) | 2,742 | 75.8% | 85.9% | 90.6% | 33.1% |
@@ -142,11 +142,11 @@ How the share not delivered changes with the code-size threshold (updated daily)
 | Conference year | 1 KB | 5 KB (used) | 20 KB |
 |---|---:|---:|---:|
 | 2024 | 5.1% | 5.3% | 6.7% |
-| 2025 | 5.1% | 5.3% | 6.6% |
+| 2025 | 5.0% | 5.2% | 6.6% |
 | 2026 | 6.3% | 6.4% | 7.5% |
-| **All** | **5.5%** | **5.6%** | **7.0%** |
+| **All** | **5.5%** | **5.6%** | **6.9%** |
 
-In addition, among the 1,031 undelivered repositories, 25 still combine a pending-code promise with external download links in their README (Hugging Face, cloud drives, Zenodo, etc.); excluding them lowers the overall undelivered share from 5.6% to 5.5%.
+In addition, among the 1,030 undelivered repositories, 25 still combine a pending-code promise with external download links in their README (Hugging Face, cloud drives, Zenodo, etc.); excluding them lowers the overall undelivered share from 5.6% to 5.5%.
 <!-- thresholds:end -->
 
 <!-- audit:start -->

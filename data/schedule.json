@@ -3,5 +3,10 @@
   "conference_date": "2027-11-08",
   "said": "November 8-12, 2027",
   "source": "CG/mm"
+ },
+ "emnlp2027": {
+  "conference_date": "2027-11-02",
+  "said": "November 2-7, 2027",
+  "source": "AI/emnlp"
  }
 }
